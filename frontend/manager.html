@@ -1,0 +1,3262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SV House</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* ===== ПАЛИТРА: было тёмная/золото → стало светлая/жёлтая =====
+     Имена переменных не менялись, поэтому вся остальная вёрстка
+     ниже (анализатор цен, карточки, фильтры) пересчиталась сама. */
+  --bg: #FAF9F5;
+  --bg2: #FFFFFF;
+  --s1: #FFFFFF;
+  --s2: #F5F4EE;
+  --s3: #ECEAE0;
+  --br: rgba(17,17,16,0.08);
+  --br2: rgba(17,17,16,0.14);
+
+  --gold: #FFC627;
+  --gold-deep: #C98700;
+  --gold-soft: #FFE07A;
+  --gold2: rgba(255,198,39,0.16);
+  --gold3: rgba(240,174,0,0.45);
+  --gold-glow: rgba(255,198,39,0.18);
+
+  --green: #1E9E5A;
+  --green2: rgba(30,158,90,0.10);
+  --red: #E14848;
+  --red2: rgba(225,72,72,0.10);
+  --blue: #3D74E0;
+  --blue2: rgba(61,116,224,0.10);
+  --purple: #8B5CF6;
+  --purple2: rgba(139,92,246,0.10);
+  --orange: #D98A1F;
+  --orange2: rgba(217,138,31,0.10);
+  --cyan: #0EA5B7;
+  --cyan2: rgba(14,165,183,0.10);
+  --lime: #7CB342;
+  --lime2: rgba(124,179,66,0.10);
+
+  --t1: #15150F;
+  --t2: #6E6C60;
+  --t3: #A6A395;
+
+  --r: 16px;
+  --r2: 12px;
+  --r3: 24px;
+  --ease: cubic-bezier(.22,1,.36,1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); }
+body {
+  background:
+    radial-gradient(ellipse 900px 400px at 50% -5%, rgba(255,198,39,0.10), transparent 65%),
+    radial-gradient(ellipse 500px 300px at 90% 60%, rgba(61,116,224,0.05), transparent 60%),
+    linear-gradient(180deg, var(--bg2) 0%, var(--bg) 100%);
+  color: var(--t1);
+  font-family: 'Inter', sans-serif;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ── NAV ── */
+.nav {
+  position: sticky; top: 0; z-index: 200;
+  height: 58px; padding: 0 20px;
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(250,249,245,0.92); /* было rgba(10,11,13,0.88) — тёмная плашка на белом была бы не к месту */
+  backdrop-filter: blur(24px) saturate(150%);
+  border-bottom: 1px solid var(--br);
+}
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 16px;
+  color: var(--t1); letter-spacing: -0.3px; margin-right: auto;
+}
+.logo-mark { width: 28px; height: 28px; flex-shrink: 0; }
+.logo-mark svg { width: 100%; height: 100%; display: block; }
+.logo small {
+  display: block; font-family: 'Inter', sans-serif; font-weight: 500;
+  font-size: 9px; letter-spacing: 1.8px; text-transform: uppercase;
+  color: var(--gold-deep); margin-top: 1px; /* было var(--gold) — жёлтый текст на светлом фоне не читался */
+}
+.logo-text { line-height: 1.15; }
+.nav-pagecap {
+  font-size: 12px; font-weight: 600; color: var(--t2);
+  opacity: 0; transition: opacity 0.25s var(--ease);
+}
+.nav-pagecap.show { opacity: 1; }
+
+/* ── SCREENS ── */
+.app-shell { min-height: 100dvh; display: flex; flex-direction: column; }
+.screen { display: none; flex-direction: column; flex: 1; padding-bottom: 96px; }
+.screen.active { display: flex; animation: screenIn 0.32s var(--ease); }
+@keyframes screenIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── BOTTOM TAB BAR ── */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 250;
+  display: flex; justify-content: center;
+  padding: 0 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+
+.floating-ai-btn {
+  position: fixed; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 240;
+  display: none; align-items: center; gap: 7px;
+  background: var(--gold-deep); color: #fff; border-radius: 30px;
+  padding: 12px 18px; font-size: 13px; font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0,0,0,.25); cursor: pointer;
+}
+.floating-ai-btn.show { display: flex; }
+.floating-ai-btn svg { width: 17px; height: 17px; }
+
+.floating-ai-modal {
+  display: none; position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,.55); align-items: flex-end; justify-content: center;
+}
+.floating-ai-modal.show { display: flex; }
+.floating-ai-modal-inner {
+  width: 100%; max-width: 480px; height: 72vh; background: var(--bg);
+  border-radius: 20px 20px 0 0; display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.floating-ai-modal-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px; border-bottom: 1px solid var(--br); font-weight: 700; font-size: 14px;
+}
+.floating-ai-modal-close { cursor: pointer; color: var(--t3); font-size: 16px; }
+.floating-ai-modal-inner .cchat-messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.tabbar-inner {
+  pointer-events: all;
+  width: 100%; max-width: 480px;
+  display: grid; /* grid-template-columns задаётся динамически из JS под число видимых вкладок */
+  background: rgba(24,26,31,0.92);
+  border: 1px solid var(--br2);
+  border-radius: var(--r3);
+  backdrop-filter: blur(28px) saturate(170%);
+  box-shadow: 0 10px 36px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04);
+  padding: 6px;
+  position: relative;
+}
+.tabbar-glider {
+  position: absolute; top: 6px; left: 6px;
+  height: calc(100% - 12px); /* width задаётся динамически из JS под число видимых вкладок */
+  background: linear-gradient(135deg, var(--gold2), rgba(255,198,39,0.06));
+  border: 1px solid var(--gold3);
+  border-radius: calc(var(--r3) - 6px);
+  transition: transform 0.38s var(--ease), width 0.2s var(--ease);
+  z-index: 0;
+}
+.tab-item {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 9px 0 8px;
+  border: none; background: none; cursor: pointer;
+  color: rgba(255,255,255,0.5); font-family: 'Inter', sans-serif;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.2px;
+  transition: color 0.25s var(--ease);
+}
+.tab-item svg { width: 19px; height: 19px; transition: transform 0.25s var(--ease); }
+.tab-item.active { color: var(--gold); }
+.tab-item.active svg { transform: translateY(-1px) scale(1.06); }
+.tab-item:active svg { transform: scale(0.88); }
+
+/* ── HOME ── */
+.home-hero {
+  padding: 44px 22px 28px;
+  text-align: center; position: relative;
+}
+.home-mark {
+  width: 68px; height: 68px; margin: 0 auto 24px;
+  animation: markIn 0.7s var(--ease) both;
+  filter: drop-shadow(0 0 20px rgba(240,174,0,0.30));
+}
+@keyframes markIn {
+  from { opacity: 0; transform: translateY(-10px) scale(0.82); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.home-mark svg { width: 100%; height: 100%; display: block; }
+
+.tag {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--gold2); border: 1px solid var(--gold3);
+  color: var(--gold-deep); font-size: 10px; font-weight: 700; /* было var(--gold) */
+  letter-spacing: 1.6px; text-transform: uppercase;
+  padding: 5px 13px 5px 10px; border-radius: 20px; margin-bottom: 22px;
+  animation: fadeUp 0.5s var(--ease) 0.1s both;
+}
+.tag-dot {
+  width: 5px; height: 5px; border-radius: 50%; background: var(--gold-deep);
+  animation: pingDot 2.4s ease-out infinite;
+}
+@keyframes pingDot {
+  0% { box-shadow: 0 0 0 0 rgba(240,174,0,0.45); }
+  70% { box-shadow: 0 0 0 6px rgba(240,174,0,0); }
+  100% { box-shadow: 0 0 0 0 rgba(240,174,0,0); }
+}
+
+.home-hero h1 {
+  font-family: 'Manrope', sans-serif; font-size: 31px; font-weight: 800;
+  line-height: 1.16; letter-spacing: -0.7px; margin-bottom: 14px;
+  animation: fadeUp 0.5s var(--ease) 0.18s both;
+}
+.home-hero h1 span {
+  background: linear-gradient(100deg, var(--gold-deep), var(--gold) 60%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.home-hero p {
+  font-size: 14px; color: var(--t2); line-height: 1.72; max-width: 285px; margin: 0 auto 30px;
+  animation: fadeUp 0.5s var(--ease) 0.26s both;
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+.cta-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: calc(100% - 44px); margin: 0 auto;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #1A1206;
+  font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 15px;
+  padding: 17px; border-radius: var(--r); border: none; cursor: pointer;
+  box-shadow: 0 12px 32px -8px rgba(240,174,0,0.42);
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease), filter 0.18s;
+  animation: fadeUp 0.5s var(--ease) 0.34s both;
+}
+.cta-btn svg { width: 17px; height: 17px; transition: transform 0.25s var(--ease); }
+.cta-btn:active { transform: scale(0.97); filter: brightness(0.95); }
+.cta-btn:hover svg { transform: translateX(3px); }
+
+/* ── SOURCES GRID — все источники ── */
+.sources-section {
+  margin: 26px 22px 0;
+  animation: fadeUp 0.5s var(--ease) 0.4s both;
+}
+.sources-section-title {
+  font-size: 10px; font-weight: 700; color: var(--t3);
+  text-transform: uppercase; letter-spacing: 1.6px;
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.sources-section-title::after { content: ''; flex: 1; height: 1px; background: var(--br); }
+.sources-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.source-chip {
+  background: var(--s1); border: 1px solid var(--br);
+  border-radius: var(--r2); padding: 11px 10px; text-align: center;
+  transition: border-color 0.2s, background 0.2s;
+  position: relative; overflow: hidden;
+}
+.source-chip::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0;
+  height: 2px; border-radius: 2px 2px 0 0;
+}
+.source-chip:active { background: var(--s2); }
+.source-chip-name {
+  display: block; font-size: 11px; font-weight: 700; color: var(--gold-deep);
+  margin-bottom: 2px; font-family: 'Manrope', sans-serif;
+}
+.source-chip-sub { font-size: 9px; color: var(--t3); text-transform: lowercase; letter-spacing: 0.3px; }
+
+/* Акцентные цвета для каждого источника */
+.src-oma::before { background: var(--gold); }
+.src-oma .source-chip-name { color: var(--gold-deep); }
+.src-mile::before { background: var(--blue); }
+.src-mile .source-chip-name { color: var(--blue); }
+.src-postroyka::before { background: var(--green); }
+.src-postroyka .source-chip-name { color: var(--green); }
+.src-mamont::before { background: var(--purple); }
+.src-mamont .source-chip-name { color: var(--purple); }
+.src-sdelai::before { background: var(--red); }
+.src-sdelai .source-chip-name { color: var(--red); }
+.src-fishka::before { background: #FACC15; }
+.src-fishka .source-chip-name { color: #B98900; }
+.src-ekt::before { background: var(--orange); }
+.src-ekt .source-chip-name { color: var(--orange); }
+.src-baumarket::before { background: var(--cyan); }
+.src-baumarket .source-chip-name { color: var(--cyan); }
+.src-skladna::before { background: var(--lime); }
+.src-skladna .source-chip-name { color: var(--lime); }
+.src-7745::before { background: var(--purple); }
+.src-7745 .source-chip-name { color: var(--purple); }
+
+.section-eyebrow {
+  margin: 30px 22px 12px;
+  font-size: 11px; font-weight: 700; color: var(--t3);
+  text-transform: uppercase; letter-spacing: 1.6px;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-eyebrow::after { content: ''; flex: 1; height: 1px; background: var(--br); }
+
+.home-features { margin: 0 22px; display: flex; flex-direction: column; gap: 10px; }
+.feat {
+  display: flex; align-items: flex-start; gap: 14px;
+  background: var(--s1); border: 1px solid var(--br);
+  border-radius: var(--r); padding: 16px;
+  transition: border-color 0.2s, transform 0.15s var(--ease), background 0.2s;
+  animation: fadeUp 0.5s var(--ease) both;
+}
+.feat:nth-child(1) { animation-delay: 0.46s; }
+.feat:nth-child(2) { animation-delay: 0.52s; }
+.feat:nth-child(3) { animation-delay: 0.58s; }
+.feat:active { transform: scale(0.985); background: var(--s2); border-color: var(--br2); }
+.feat-icon {
+  width: 40px; height: 40px; border-radius: var(--r2);
+  background: var(--s2); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--br);
+}
+.feat-icon svg { width: 18px; height: 18px; }
+.feat h3 { font-size: 13.5px; font-weight: 700; margin-bottom: 3px; }
+.feat p { font-size: 12px; color: var(--t2); line-height: 1.58; }
+
+/* ── ANALYZER ── */
+.az-head { padding: 26px 22px 0; }
+.az-head h2 { font-family: 'Manrope', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.4px; }
+.az-head p { font-size: 13px; color: var(--t2); }
+
+.search-area { padding: 16px 22px 10px; }
+.search-row {
+  display: flex; align-items: center;
+  background: var(--s1); border: 1px solid var(--br);
+  border-radius: var(--r); overflow: hidden;
+  transition: border-color 0.22s var(--ease), box-shadow 0.22s var(--ease);
+}
+.search-row:focus-within {
+  border-color: var(--gold3);
+  box-shadow: 0 0 0 4px var(--gold-glow);
+}
+.s-ico { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; }
+.s-ico svg { width: 16px; height: 16px; color: var(--t3); transition: color 0.2s; }
+.search-row:focus-within .s-ico svg { color: var(--gold-deep); }
+#search-input {
+  flex: 1; background: none; border: none; outline: none;
+  color: var(--t1); font-size: 15px; font-family: 'Inter', sans-serif;
+  padding: 14px 0;
+}
+#search-input::placeholder { color: var(--t3); }
+.s-btn {
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  border: none; cursor: pointer;
+  color: #1A1206; font-size: 13px; font-weight: 800;
+  padding: 0 20px; align-self: stretch;
+  font-family: 'Inter', sans-serif; transition: filter 0.15s, transform 0.1s;
+}
+.s-btn:active { filter: brightness(0.93); transform: scale(0.98); }
+
+/* Фильтры сортировки */
+.filters { padding: 4px 22px 10px; display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; }
+.filters::-webkit-scrollbar { display: none; }
+.pill {
+  flex-shrink: 0; background: var(--s1); border: 1px solid var(--br);
+  border-radius: 20px; padding: 7px 14px; font-size: 12px; font-weight: 600;
+  color: var(--t2); cursor: pointer; white-space: nowrap;
+  transition: all 0.2s var(--ease);
+}
+.pill.on { background: var(--gold2); border-color: var(--gold3); color: var(--gold-deep); }
+.pill:active { transform: scale(0.94); }
+
+/* ── SITE FILTER PANEL ── */
+.site-filter-wrap { padding: 0 22px 14px; }
+.site-filter-label {
+  font-size: 10px; font-weight: 700; color: var(--t3);
+  text-transform: uppercase; letter-spacing: 1.4px;
+  margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+}
+.site-filter-label::after { content: ''; flex: 1; height: 1px; background: var(--br); }
+
+.site-tabs-scroll {
+  display: flex; gap: 6px;
+  overflow-x: auto; scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.site-tabs-scroll::-webkit-scrollbar { display: none; }
+
+.site-tab {
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: 6px;
+  background: var(--s1); border: 1px solid var(--br);
+  border-radius: 20px; padding: 7px 13px;
+  cursor: pointer; font-size: 11.5px; font-weight: 700; color: var(--t2);
+  white-space: nowrap; transition: all 0.2s var(--ease);
+  position: relative;
+}
+.site-tab-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor; opacity: 0.5; flex-shrink: 0;
+  transition: opacity 0.2s;
+}
+.site-tab.on { border-color: var(--gold3); color: var(--gold-deep); background: var(--gold2); }
+.site-tab.on .site-tab-dot { opacity: 1; }
+.site-tab:active { transform: scale(0.95); }
+
+/* Цвета вкладок источников */
+.site-tab[data-src="ОМА"].on { background: rgba(255,198,39,0.15); border-color: rgba(240,174,0,0.35); color: var(--gold-deep); }
+.site-tab[data-src="Mile"].on { background: rgba(61,116,224,0.10); border-color: rgba(61,116,224,0.3); color: var(--blue); }
+.site-tab[data-src="Постройка"].on { background: rgba(30,158,90,0.10); border-color: rgba(30,158,90,0.28); color: var(--green); }
+.site-tab[data-src="Мамонт"].on { background: rgba(139,92,246,0.10); border-color: rgba(139,92,246,0.28); color: var(--purple); }
+.site-tab[data-src="Сделай Сам"].on { background: rgba(225,72,72,0.10); border-color: rgba(225,72,72,0.28); color: var(--red); }
+.site-tab[data-src="Фишка Ремонта"].on { background: rgba(250,204,21,0.14); border-color: rgba(250,204,21,0.35); color: #B98900; }
+.site-tab[data-src="ЕКТ"].on { background: rgba(217,138,31,0.10); border-color: rgba(217,138,31,0.28); color: var(--orange); }
+.site-tab[data-src="Baumarket"].on { background: rgba(14,165,183,0.10); border-color: rgba(14,165,183,0.28); color: var(--cyan); }
+.site-tab[data-src="Складна"].on { background: rgba(124,179,66,0.10); border-color: rgba(124,179,66,0.28); color: var(--lime); }
+.site-tab[data-src="7745.by"].on { background: rgba(139,92,246,0.10); border-color: rgba(139,92,246,0.28); color: var(--purple); }
+
+/* ── LOADING ── */
+.loading-state { display: none; flex-direction: column; align-items: center; padding: 56px 20px; gap: 22px; }
+.loading-state.show { display: flex; }
+.spin-wrap { position: relative; width: 60px; height: 60px; }
+.spin-ring {
+  width: 60px; height: 60px;
+  border: 2.5px solid var(--br2); border-top-color: var(--gold);
+  border-radius: 50%; animation: spin 0.85s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin-dot {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: 10px; height: 10px; background: var(--gold); border-radius: 50%;
+  animation: pulse 0.85s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 50% { opacity: 0.35; transform: translate(-50%,-50%) scale(0.55); } }
+.loading-label { font-size: 14px; color: var(--t2); font-weight: 600; }
+.steps { list-style: none; width: 100%; max-width: 280px; }
+.steps li {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 0; font-size: 12.5px; color: var(--t3);
+  border-bottom: 1px solid var(--br); transition: color 0.3s;
+}
+.steps li:last-child { border-bottom: none; }
+.steps li.active { color: var(--t1); }
+.steps li.done { color: var(--green); }
+.step-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.steps li.active .step-dot { animation: pulse 0.85s ease-in-out infinite; }
+
+/* ── STATES ── */
+.state-box { display: none; flex-direction: column; align-items: center; padding: 64px 22px; text-align: center; gap: 10px; }
+.state-box.show { display: flex; animation: fadeUp 0.4s var(--ease); }
+/* Нет товаров для выбранного сайта */
+.site-empty {
+  display: none; flex-direction: column; align-items: center;
+  padding: 48px 22px; text-align: center; gap: 10px;
+  animation: fadeUp 0.35s var(--ease);
+}
+.site-empty.show { display: flex; }
+.site-empty-icon {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: var(--s1); border: 1px solid var(--br);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 4px;
+}
+.site-empty h3 { font-size: 15px; font-weight: 700; font-family: 'Manrope', sans-serif; color: var(--t1); }
+.site-empty p { font-size: 13px; color: var(--t2); max-width: 240px; line-height: 1.65; }
+.site-empty-src {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--s2); border: 1px solid var(--br2);
+  border-radius: 20px; padding: 5px 13px;
+  font-size: 11px; font-weight: 700; color: var(--t2); margin-top: 4px;
+}
+.state-icon {
+  width: 58px; height: 58px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 6px; border: 1px solid var(--br);
+}
+.state-box h3 { font-size: 16px; font-weight: 700; font-family: 'Manrope', sans-serif; }
+.state-box p { font-size: 13px; color: var(--t2); max-width: 250px; line-height: 1.65; }
+.retry-btn {
+  margin-top: 10px; background: var(--s2); border: 1px solid var(--br2);
+  color: var(--t1); font-size: 13px; font-weight: 700; padding: 12px 26px;
+  border-radius: var(--r2); cursor: pointer; font-family: 'Inter', sans-serif;
+  transition: background 0.15s, transform 0.1s;
+}
+.retry-btn:active { background: var(--s3); transform: scale(0.97); }
+
+/* ── SUMMARY ── */
+.summary {
+  margin: 0 22px 14px; border-radius: var(--r);
+  background: linear-gradient(135deg, rgba(255,198,39,0.10), rgba(255,198,39,0.03));
+  border: 1px solid var(--gold3); padding: 16px 18px; display: none;
+}
+.summary.show { display: block; animation: fadeUp 0.4s var(--ease); }
+.summary-top {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px;
+  color: var(--gold-deep); margin-bottom: 14px; font-weight: 700;
+  display: flex; align-items: center; gap: 6px;
+}
+.summary-top::before {
+  content: ''; width: 16px; height: 1px; background: var(--gold3);
+}
+.summary-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+.sum-item { text-align: center; position: relative; }
+.sum-item + .sum-item::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 1px; background: var(--br); }
+.sum-val { display: block; font-family: 'Manrope', sans-serif; font-size: 20px; font-weight: 800; margin-bottom: 3px; }
+.sum-sub { font-size: 10px; color: var(--t2); text-transform: uppercase; letter-spacing: 0.4px; }
+
+/* ── RESULTS HEADER ── */
+.results-area { padding: 0 22px; }
+.results-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.results-hd-label { font-size: 12px; font-weight: 700; color: var(--t2); text-transform: uppercase; letter-spacing: 0.8px; }
+.results-count { font-size: 12px; color: var(--t3); }
+
+/* ── CARDS ── */
+.card {
+  border-radius: var(--r); margin-bottom: 10px; overflow: hidden;
+  animation: fadeUp 0.3s var(--ease) backwards;
+  transition: transform 0.15s var(--ease), box-shadow 0.2s;
+  position: relative;
+  background: linear-gradient(145deg, var(--s1) 0%, rgba(250,249,246,0.98) 100%);
+  border: 1px solid var(--br);
+  box-shadow: 0 2px 12px rgba(17,17,16,0.06);
+}
+.card:active { transform: scale(0.99); box-shadow: 0 1px 6px rgba(17,17,16,0.05); }
+.card:nth-child(1) { animation-delay: 0.02s; }
+.card:nth-child(2) { animation-delay: 0.05s; }
+.card:nth-child(3) { animation-delay: 0.08s; }
+.card:nth-child(4) { animation-delay: 0.11s; }
+.card:nth-child(5) { animation-delay: 0.14s; }
+.card:nth-child(n+6) { animation-delay: 0.17s; }
+
+/* Цвета карточек по источнику */
+.card[data-src="ОМА"] { border-color: rgba(240,174,0,0.28); }
+.card[data-src="ОМА"] .card-src-bar { background: linear-gradient(90deg, rgba(255,198,39,0.16), transparent); border-bottom-color: rgba(240,174,0,0.20); }
+.card[data-src="ОМА"] .src-dot { background: var(--gold); }
+.card[data-src="ОМА"] .src-label { color: var(--gold-deep); }
+
+.card[data-src="Mile"] { border-color: rgba(61,116,224,0.22); }
+.card[data-src="Mile"] .card-src-bar { background: linear-gradient(90deg, rgba(61,116,224,0.10), transparent); border-bottom-color: rgba(61,116,224,0.18); }
+.card[data-src="Mile"] .src-dot { background: var(--blue); }
+.card[data-src="Mile"] .src-label { color: var(--blue); }
+
+.card[data-src="Постройка"] { border-color: rgba(30,158,90,0.20); }
+.card[data-src="Постройка"] .card-src-bar { background: linear-gradient(90deg, rgba(30,158,90,0.09), transparent); border-bottom-color: rgba(30,158,90,0.16); }
+.card[data-src="Постройка"] .src-dot { background: var(--green); }
+.card[data-src="Постройка"] .src-label { color: var(--green); }
+
+.card[data-src="Мамонт"] { border-color: rgba(139,92,246,0.20); }
+.card[data-src="Мамонт"] .card-src-bar { background: linear-gradient(90deg, rgba(139,92,246,0.09), transparent); border-bottom-color: rgba(139,92,246,0.16); }
+.card[data-src="Мамонт"] .src-dot { background: var(--purple); }
+.card[data-src="Мамонт"] .src-label { color: var(--purple); }
+
+.card[data-src="Сделай Сам"],
+.card[data-src="Сделай сам"] { border-color: rgba(225,72,72,0.20); }
+.card[data-src="Сделай Сам"] .card-src-bar,
+.card[data-src="Сделай сам"] .card-src-bar { background: linear-gradient(90deg, rgba(225,72,72,0.08), transparent); border-bottom-color: rgba(225,72,72,0.16); }
+.card[data-src="Сделай Сам"] .src-dot,
+.card[data-src="Сделай сам"] .src-dot { background: var(--red); }
+.card[data-src="Сделай Сам"] .src-label,
+.card[data-src="Сделай сам"] .src-label { color: var(--red); }
+
+.card[data-src="Фишка Ремонта"] { border-color: rgba(250,204,21,0.28); }
+.card[data-src="Фишка Ремонта"] .card-src-bar { background: linear-gradient(90deg, rgba(250,204,21,0.14), transparent); border-bottom-color: rgba(250,204,21,0.20); }
+.card[data-src="Фишка Ремонта"] .src-dot { background: #FACC15; }
+.card[data-src="Фишка Ремонта"] .src-label { color: #B98900; }
+
+.card[data-src="ЕКТ"] { border-color: rgba(217,138,31,0.20); }
+.card[data-src="ЕКТ"] .card-src-bar { background: linear-gradient(90deg, rgba(217,138,31,0.09), transparent); border-bottom-color: rgba(217,138,31,0.16); }
+.card[data-src="ЕКТ"] .src-dot { background: var(--orange); }
+.card[data-src="ЕКТ"] .src-label { color: var(--orange); }
+
+.card[data-src="Baumarket"] { border-color: rgba(14,165,183,0.22); }
+.card[data-src="Baumarket"] .card-src-bar { background: linear-gradient(90deg, rgba(14,165,183,0.09), transparent); border-bottom-color: rgba(14,165,183,0.16); }
+.card[data-src="Baumarket"] .src-dot { background: var(--cyan); }
+.card[data-src="Baumarket"] .src-label { color: var(--cyan); }
+
+.card[data-src="Складна"] { border-color: rgba(124,179,66,0.22); }
+.card[data-src="Складна"] .card-src-bar { background: linear-gradient(90deg, rgba(124,179,66,0.09), transparent); border-bottom-color: rgba(124,179,66,0.16); }
+.card[data-src="Складна"] .src-dot { background: var(--lime); }
+.card[data-src="Складна"] .src-label { color: var(--lime); }
+
+.card[data-src="7745.by"] { border-color: rgba(139,92,246,0.22); }
+.card[data-src="7745.by"] .card-src-bar { background: linear-gradient(90deg, rgba(139,92,246,0.11), transparent); border-bottom-color: rgba(139,92,246,0.18); }
+.card[data-src="7745.by"] .src-dot { background: var(--purple); }
+.card[data-src="7745.by"] .src-label { color: var(--purple); }
+
+/* Верхняя полоса с источником */
+.card-src-bar {
+  padding: 7px 14px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase;
+  display: flex; align-items: center; gap: 7px;
+  border-bottom: 1px solid var(--br);
+}
+.src-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.src-label { flex: 1; }
+.src-external {
+  display: flex; align-items: center; gap: 3px;
+  font-size: 9px; font-weight: 600; color: var(--t3); text-decoration: none;
+  text-transform: none; letter-spacing: 0; opacity: 0.8;
+}
+.src-external svg { width: 9px; height: 9px; }
+
+/* Кнопка избранного */
+.fav-btn {
+  position: absolute; top: 30px; right: 14px; z-index: 10;
+  background: var(--s2); border: 1px solid var(--br);
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--t3);
+  transition: all 0.2s var(--ease);
+}
+.fav-btn:active { transform: scale(0.84); }
+.fav-btn.active { color: var(--gold-deep); background: var(--gold2); border-color: var(--gold3); }
+.fav-btn svg { width: 14px; height: 14px; fill: currentColor; }
+
+/* Тело карточки */
+.card-body { padding: 14px 14px 12px; display: flex; align-items: flex-start; gap: 12px; }
+.card-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--s2), var(--s3));
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--br);
+}
+.card-icon svg { width: 20px; height: 20px; }
+.card-name {
+  font-size: 13px; font-weight: 700; line-height: 1.38;
+  color: var(--t1); margin-bottom: 3px; padding-right: 38px;
+}
+.card-src-sub { font-size: 11px; color: var(--t3); }
+
+/* Цена */
+.card-price-row {
+  padding: 11px 14px 13px;
+  border-top: 1px solid var(--br);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.price-badge {
+  display: flex; flex-direction: column;
+}
+.price-badge .plbl { font-size: 9.5px; color: var(--t3); text-transform: uppercase; letter-spacing: 0.7px; font-weight: 600; margin-bottom: 3px; }
+.price-badge .pval {
+  font-family: 'Manrope', sans-serif; font-size: 22px; font-weight: 800;
+  color: var(--gold-deep); /* было градиент gold-soft→gold с background-clip:text — на белом фоне жёлтый текст не читался, сделал сплошным тёмно-золотым */
+}
+.price-badge .pval.na { font-size: 13px; color: var(--t2); }
+
+/* Кнопка «На сайт» */
+.card-link-btn {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--s2); border: 1px solid var(--br2);
+  color: var(--t2); text-decoration: none;
+  font-size: 11.5px; font-weight: 700;
+  padding: 10px 16px; border-radius: 10px;
+  transition: all 0.2s var(--ease); white-space: nowrap;
+}
+.card-link-btn:active { background: var(--s3); border-color: var(--gold3); color: var(--gold-deep); }
+.card-link-btn svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+/* ── PAGINATION ── */
+.pagination { display: none; align-items: center; justify-content: center; gap: 14px; padding: 18px 22px 8px; }
+.pagination.show { display: flex; }
+.pg-btn {
+  background: var(--s1); border: 1px solid var(--br2); color: var(--t1);
+  font-size: 13px; font-weight: 700; padding: 10px 22px;
+  border-radius: var(--r2); cursor: pointer; font-family: 'Inter', sans-serif;
+  transition: background 0.15s, transform 0.1s;
+}
+.pg-btn:disabled { opacity: 0.3; cursor: default; }
+.pg-btn:not(:disabled):active { background: var(--s2); transform: scale(0.97); }
+.pg-info { font-size: 12px; color: var(--t2); font-weight: 600; }
+
+/* ── ACCOUNT ── */
+.acc-head { padding: 28px 22px 0; }
+.acc-head h2 { font-family: 'Manrope', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.4px; }
+.acc-head p { font-size: 13px; color: var(--t2); }
+
+.acc-profile {
+  margin: 20px 22px 0;
+  background: linear-gradient(135deg, rgba(255,198,39,0.12), rgba(255,198,39,0.03));
+  border: 1px solid var(--gold3);
+  border-radius: var(--r); padding: 18px;
+  display: flex; align-items: center; gap: 14px;
+  animation: fadeUp 0.4s var(--ease) 0.05s both;
+}
+.acc-avatar {
+  width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 18px; color: #1A1206;
+}
+.acc-info { min-width: 0; flex: 1; }
+.acc-name { font-size: 15px; font-weight: 700; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acc-sub { font-size: 12px; color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acc-badge {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 7px;
+  background: var(--gold2); border: 1px solid var(--gold3); color: var(--gold-deep);
+  font-size: 10px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 20px;
+}
+
+.acc-list { margin: 18px 22px 0; display: flex; flex-direction: column; gap: 8px; }
+.acc-item {
+  display: flex; align-items: center; gap: 13px;
+  background: var(--s1); border: 1px solid var(--br);
+  border-radius: var(--r2); padding: 14px;
+  cursor: pointer; transition: background 0.15s, transform 0.1s, border-color 0.15s;
+  animation: fadeUp 0.4s var(--ease) both;
+}
+.acc-list .acc-item:nth-child(1) { animation-delay: 0.1s; }
+.acc-list .acc-item:nth-child(2) { animation-delay: 0.14s; }
+.acc-list .acc-item:nth-child(3) { animation-delay: 0.18s; }
+.acc-item:active { background: var(--s2); transform: scale(0.99); border-color: var(--br2); }
+.acc-item-icon {
+  width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+  background: var(--s2); border: 1px solid var(--br);
+  display: flex; align-items: center; justify-content: center;
+}
+.acc-item-icon svg { width: 17px; height: 17px; }
+.acc-item-text { flex: 1; min-width: 0; }
+.acc-item-title { font-size: 13.5px; font-weight: 600; color: var(--t1); }
+.acc-item-desc { font-size: 11.5px; color: var(--t3); margin-top: 1px; }
+.acc-item-chev { width: 16px; height: 16px; color: var(--t3); flex-shrink: 0; transition: transform 0.15s; }
+.acc-item:active .acc-item-chev { transform: translateX(2px); }
+
+.acc-note {
+  margin: 20px 22px 0;
+  border: 1px dashed var(--br2); border-radius: var(--r);
+  padding: 16px; text-align: center;
+  animation: fadeUp 0.4s var(--ease) 0.22s both;
+}
+.acc-note p { font-size: 12px; color: var(--t3); line-height: 1.65; }
+.acc-note b { color: var(--gold-deep); font-weight: 700; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-110px);
+  background: rgba(22,25,34,0.94); border: 1px solid var(--gold3);
+  color: #fff; font-size: 13px; font-weight: 600; /* было var(--t1) — тёмный текст на тёмном чипе стал бы невидим */
+  padding: 14px 24px; border-radius: 14px; z-index: 1000;
+  box-shadow: 0 12px 34px rgba(0,0,0,0.35); backdrop-filter: blur(16px);
+  transition: transform 0.38s var(--ease), opacity 0.38s;
+  opacity: 0; pointer-events: none; text-align: center;
+  width: calc(100% - 44px); max-width: 340px;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 500;
+  background: rgba(8,10,14,0.55); backdrop-filter: blur(12px);
+  display: none; align-items: flex-end; justify-content: center;
+  opacity: 0; transition: opacity 0.3s var(--ease);
+}
+.modal-overlay.show { display: flex; opacity: 1; }
+.modal-content {
+  width: 100%; max-width: 480px;
+  background: linear-gradient(180deg, #FFFFFF, var(--bg2)); /* было тёмный (#151820) */
+  border-top: 1px solid var(--br2);
+  border-radius: 28px 28px 0 0;
+  padding: 24px; max-height: 86dvh;
+  display: flex; flex-direction: column;
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(.16,1,.3,1);
+  box-shadow: 0 -12px 48px rgba(0,0,0,0.18);
+}
+.modal-overlay.show .modal-content { transform: translateY(0); }
+.modal-drag-handle {
+  width: 40px; height: 4px; background: var(--br2);
+  border-radius: 2px; margin: -12px auto 20px;
+}
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.modal-header h3 { font-family: 'Manrope', sans-serif; font-size: 18px; font-weight: 800; }
+.modal-close-btn {
+  background: var(--s1); border: 1px solid var(--br); border-radius: 50%;
+  width: 33px; height: 33px; display: flex; align-items: center; justify-content: center;
+  color: var(--t2); cursor: pointer;
+}
+.modal-close-btn svg { width: 14px; height: 14px; }
+.modal-body { overflow-y: auto; flex: 1; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 11px; font-weight: 700; color: var(--t3); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 7px; }
+.form-input {
+  width: 100%; background: var(--s2); border: 1px solid var(--br);
+  color: var(--t1); font-size: 14px; padding: 13px 16px;
+  border-radius: var(--r2); outline: none;
+  font-family: 'Inter', sans-serif; transition: border-color 0.2s;
+}
+.form-input:focus { border-color: var(--gold3); }
+.form-btn {
+  width: 100%; background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #1A1206; font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 14px;
+  padding: 14px; border: none; border-radius: var(--r2); cursor: pointer;
+  margin-top: 10px; transition: transform 0.1s, filter 0.1s;
+}
+.form-btn:active { transform: scale(0.98); filter: brightness(0.94); }
+
+.modal-empty { text-align: center; padding: 44px 10px; }
+.modal-empty-icon { width: 48px; height: 48px; color: var(--t3); margin: 0 auto 12px; }
+.modal-empty h4 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.modal-empty p { font-size: 12px; color: var(--t2); line-height: 1.65; }
+
+.modal-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--br);
+}
+.modal-item:last-child { border-bottom: none; }
+.modal-item-info { flex: 1; min-width: 0; }
+.modal-item-title { font-size: 13px; font-weight: 600; color: var(--t1); line-height: 1.4; margin-bottom: 2px; }
+.modal-item-price { font-size: 12px; font-family: 'Manrope', sans-serif; font-weight: 700; color: var(--gold-deep); }
+.modal-item-del { background: none; border: none; cursor: pointer; color: var(--red); padding: 6px; }
+.modal-item-del svg { width: 16px; height: 16px; }
+
+.about-box { font-size: 13px; line-height: 1.72; color: var(--t2); }
+.about-box p { margin-bottom: 12px; }
+.about-box h4 { font-family: 'Manrope', sans-serif; font-size: 14.5px; font-weight: 800; color: var(--gold-deep); margin-top: 18px; margin-bottom: 8px; }
+.about-box ul { list-style: none; margin-bottom: 12px; }
+.about-box li { position: relative; padding-left: 14px; margin-bottom: 6px; }
+.about-box li::before { content: '•'; position: absolute; left: 0; color: var(--gold-deep); }
+
+::-webkit-scrollbar { width: 0; }
+
+/* =========================================================
+   НОВОЕ: КАБИНЕТ КЛИЕНТА (объект / прогресс / фото / задачи /
+   проблемы / деньги / смета). Ничего из блоков выше не меняет —
+   это независимый экран и независимые классы с префиксом "cab-".
+   ========================================================= */
+.cab-switch-wrap { padding: 14px 22px 0; }
+.cab-switch { display:flex; align-items:center; gap:10px; background:var(--s1); border:1px solid var(--br);
+  border-radius:var(--r2); padding:11px 12px; cursor:pointer; }
+.cab-switch-icon { width:34px; height:34px; border-radius:9px; background:var(--gold2); border:1px solid var(--gold3);
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--gold-deep); }
+.cab-switch-icon svg { width:16px; height:16px; }
+.cab-switch-text { flex:1; min-width:0; }
+.cab-switch-name { font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cab-switch-sub { font-size:11px; color:var(--t3); }
+.cab-switch-chev { width:16px; height:16px; color:var(--t3); flex-shrink:0; }
+
+.cab-subtabs-wrap { margin:14px 0 0; background:#111110; }
+.ai-hint-banner { display:flex; align-items:center; gap:8px; background:var(--s2); border-left:3px solid var(--gold-deep); color:var(--t2); font-size:11px; font-weight:600; padding:9px 16px; }
+.ai-hint-banner::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--gold-deep); flex-shrink:0; }
+.cab-subtabs { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; padding:10px 14px; }
+.cab-subtabs::-webkit-scrollbar { display:none; }
+.cab-subtab { flex-shrink:0; padding:9px 14px; border-radius:20px; font-size:12.5px; font-weight:700;
+  color:rgba(255,255,255,.5); cursor:pointer; white-space:nowrap; transition:all .2s var(--ease); }
+.cab-subtab.on { background:var(--gold); color:#111110; }
+
+.cab-panel { display:none; padding:16px 22px 6px; animation:fadeUp .3s var(--ease); }
+.cab-panel.active { display:block; }
+#cab-panel-smeta.active { display:flex; flex-direction:column; min-height:400px; }
+.smeta-attach-btn { display:flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:50%; background:var(--s2); color:var(--t2); cursor:pointer; flex-shrink:0; }
+.smeta-staged-files { display:none; flex-wrap:wrap; gap:6px; padding:0 14px 10px; }
+.smeta-staged-chip { display:flex; align-items:center; gap:6px; background:var(--gold2); color:var(--gold-deep); font-size:11px; font-weight:700; padding:5px 10px; border-radius:20px; max-width:160px; }
+.smeta-staged-chip span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.smeta-staged-remove { cursor:pointer; font-weight:800; flex-shrink:0; }
+.smeta-staged-limit { font-size:10.5px; color:var(--t3); align-self:center; }
+.smeta-file-btn { display:flex; align-items:center; gap:8px; margin-top:10px; padding:10px 14px; background:var(--gold-deep); color:#fff; border-radius:10px; text-decoration:none; font-size:12.5px; font-weight:700; }
+.smeta-file-btn svg { width:16px; height:16px; flex-shrink:0; }
+.smeta-attach-btn svg { width:18px; height:18px; }
+
+.cab-risk-row { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:14px; }
+.cab-title h2 { font-family:'Manrope',sans-serif; font-size:19px; font-weight:800; letter-spacing:-.3px; margin-bottom:3px; }
+.cab-title p { font-size:12.5px; color:var(--t2); }
+.cab-risk-badge { flex-shrink:0; background:var(--gold2); border:1px solid var(--gold3); color:var(--orange);
+  font-size:11px; font-weight:800; padding:6px 11px; border-radius:20px; white-space:nowrap; }
+.cab-risk-badge.ok { background:var(--green2); border-color:#BFE9CE; color:var(--green); }
+
+.cab-avatar-wrap { width:100%; aspect-ratio:16/9; border-radius:var(--r2); overflow:hidden; margin-bottom:12px; background:var(--s2); }
+.cab-avatar-img { width:100%; height:100%; object-fit:cover; display:block; }
+.cab-avatar-placeholder { display:flex; align-items:center; justify-content:center; color:var(--t3); }
+.cab-avatar-placeholder svg { width:48px; height:48px; }
+.cab-stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.cab-stat-card { background:var(--s1); border:1px solid var(--br); border-radius:var(--r2); padding:14px; }
+.cab-stat-goto { display:inline-flex; align-items:center; gap:3px; font-size:10.5px; font-weight:700; color:var(--gold-deep); background:var(--gold2); padding:4px 9px; border-radius:20px; margin-top:8px; cursor:pointer; }
+.cab-stat-goto:active { background:var(--gold-deep); color:#fff; }
+.cab-stat-card .cab-lbl { font-size:10.5px; color:var(--t3); font-weight:600; text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+.cab-stat-card .cab-val { font-family:'Manrope',sans-serif; font-size:19px; font-weight:800; }
+.cab-stat-card .cab-val.red { color:var(--red); }
+.cab-stat-card .cab-val.green { color:var(--green); }
+
+.cab-alert-box { background:var(--gold2); border:1px solid var(--gold3); border-radius:var(--r2); padding:14px 15px; border-left:3px solid var(--gold-deep); }
+.cab-alert-box .cab-alabel { font-size:10.5px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--orange); margin-bottom:5px; }
+.cab-alert-box p { font-size:13px; font-weight:600; line-height:1.5; }
+.cab-alert-actions { display:flex; gap:8px; margin-top:12px; }
+.cab-mini-btn { flex:1; font-size:12px; font-weight:700; padding:9px; border-radius:9px; border:none; cursor:pointer; font-family:'Inter',sans-serif; }
+.cab-mini-btn.primary { background:#111110; color:#fff; }
+.cab-mini-btn.ghost { background:#fff; color:var(--t1); border:1px solid var(--br2); }
+
+.cab-prog-total { font-size:12.5px; color:var(--t2); margin-bottom:14px; }
+.cab-prog-total b { color:var(--t1); }
+.cab-prog-item { display:flex; align-items:center; gap:11px; background:var(--s1); border:1px solid var(--br); border-radius:var(--r2); padding:12px 14px; margin-bottom:8px; }
+.phase-tasks-list { display:none; width:100%; margin-top:10px; padding-top:10px; border-top:1px solid var(--br); }
+.phase-tasks-list.open { display:block; }
+.phase-task-row { padding:8px 0; cursor:pointer; }
+.phase-task-row-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; }
+.phase-task-title { font-size:12.5px; color:var(--t1); }
+.phase-task-pct { font-size:11.5px; font-weight:700; color:var(--t2); flex-shrink:0; margin-left:8px; }
+.phase-task-bar-track { height:6px; background:var(--s2); border-radius:6px; overflow:hidden; }
+.phase-task-bar-fill { height:100%; background:var(--gold-deep); border-radius:6px; min-width:2px; }
+.phase-tasks-empty { font-size:12px; color:var(--t3); padding:6px 0; }
+.cab-prog-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+.cab-prog-dot.done { background:var(--green); }
+.cab-prog-dot.progress { background:var(--gold-deep); }
+.cab-prog-dot.pending { background:var(--br2); }
+.cab-prog-dot.awaiting_review { background:var(--t3); }
+.cab-prog-name { flex:1; font-size:13.5px; font-weight:700; }
+.cab-prog-pct { font-size:12.5px; font-weight:700; color:var(--t2); }
+.cab-prog-pct.done { color:var(--green); }
+.cab-prog-pct.pending { color:var(--t3); font-weight:600; }
+.cab-prog-pct.awaiting_review { color:var(--t3); font-weight:600; }
+
+.cab-week-plan { margin-top:16px; background:var(--gold2); border:1px solid var(--gold3); border-radius:var(--r2); padding:15px; }
+.cab-week-plan .cab-wl { font-size:10.5px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--orange); margin-bottom:10px; }
+.cab-week-plan ul { list-style:none; display:flex; flex-direction:column; gap:8px; }
+.cab-week-plan li { font-size:13px; font-weight:500; padding-left:16px; position:relative; line-height:1.4; }
+.cab-week-plan li::before { content:''; position:absolute; left:0; top:6px; width:6px; height:6px; border-radius:50%; background:var(--gold-deep); }
+
+.cab-photo-meta { font-size:12.5px; color:var(--t2); margin-bottom:14px; }
+.cab-photo-meta b { color:var(--t1); }
+.cab-photo-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
+
+.cab-photo-tile { aspect-ratio:1/1; border-radius:var(--r2); position:relative; overflow:hidden; border:1px solid var(--br); cursor:pointer; background:var(--s2); }
+
+/* ── Фотоотчёты — этап → задача, раскрывающиеся блоки ── */
+.photo-phase-block { background:var(--s1); border:1px solid var(--br); border-radius:var(--r2); margin-bottom:10px; overflow:hidden; }
+.photo-phase-head { display:flex; justify-content:space-between; align-items:center; padding:13px 15px; cursor:pointer; }
+.photo-phase-title { font-size:13.5px; font-weight:700; }
+.photo-phase-count { font-size:11px; color:var(--t3); }
+.photo-phase-body { display:none; padding:0 15px 14px; }
+.photo-phase-body.open { display:block; }
+.photo-task-block { margin-top:10px; }
+.photo-task-head { display:flex; justify-content:space-between; align-items:center; padding:9px 12px; background:var(--s2); border-radius:10px; cursor:pointer; }
+.photo-task-title { font-size:12.5px; font-weight:600; }
+.photo-task-count { font-size:10.5px; color:var(--t3); flex-shrink:0; margin-left:10px; }
+.photo-task-grid { display:none; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:8px; }
+.photo-task-grid.open { display:grid; }
+.cab-photo-tile img { width:100%; height:100%; object-fit:cover; display:block; }
+.cab-photo-tag { position:absolute; bottom:0; left:0; right:0; background:rgba(17,17,16,.72); color:#fff; font-size:10.5px; padding:5px 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cab-photo-note { background:var(--s2); border:1px solid var(--br); border-radius:var(--r2); padding:14px 15px; font-size:13px; color:var(--t2); line-height:1.6; }
+.cab-photo-note b { color:var(--t1); }
+.cab-photo-lightbox { position:fixed; inset:0; background:rgba(0,0,0,.9); z-index:600; display:none; align-items:center; justify-content:center; padding:20px; }
+.cab-photo-lightbox.show { display:flex; }
+.cab-photo-lightbox img { max-width:100%; max-height:80vh; border-radius:12px; }
+.cab-photo-lightbox-close { position:absolute; top:20px; right:20px; color:#fff; font-size:28px; cursor:pointer; }
+
+/* ── Чат (Сообщения / ИИ чат) ── */
+.cchat-target-switch { display:flex; gap:8px; padding:12px 16px; border-bottom:1px solid var(--br); }
+.cchat-target-btn { flex:1; padding:9px; border-radius:20px; border:1px solid var(--br2); background:var(--s1); font-size:12.5px; font-weight:700; color:var(--t2); cursor:pointer; text-align:center; }
+.cchat-target-btn.on { background:#111110; color:#fff; border-color:#111110; }
+.cchat-messages { flex:1; padding:14px 16px; display:flex; flex-direction:column; gap:9px; overflow-y:auto; max-height:50vh; }
+.cchat-bubble { max-width:82%; padding:10px 13px; border-radius:15px; font-size:13px; line-height:1.5; white-space:pre-wrap; }
+.staff-chat-time { font-size:10px; opacity:.6; margin-top:4px; }
+.cchat-bubble.me { align-self:flex-end; background:var(--gold); color:#111110; font-weight:600; border-bottom-right-radius:4px; }
+.cchat-bubble.them { align-self:flex-start; background:var(--s1); border:1px solid var(--br); border-bottom-left-radius:4px; }
+.cchat-bubble.pending { align-self:flex-start; background:var(--s2); color:var(--t3); font-style:italic; }
+.cchat-bubble-meta { font-size:9.5px; color:var(--t3); margin-top:3px; }
+.cchat-input-row { display:flex; gap:8px; padding:12px 16px; border-top:1px solid var(--br); }
+.cchat-input { flex:1; background:var(--s2); border:1px solid var(--br2); border-radius:20px; padding:10px 15px; font-size:13px; outline:none; font-family:'Inter',sans-serif; }
+.cchat-input:focus { border-color:var(--gold-deep); }
+.cchat-send-btn { background:#111110; color:#fff; border:none; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+.cchat-send-btn svg { width:15px; height:15px; }
+.cchat-empty { text-align:center; padding:40px 24px; color:var(--t3); font-size:12px; }
+
+/* ── Команда — карточки участников с разворотом ── */
+.team-card { background:var(--s1); border:1px solid var(--br); border-radius:var(--r2); margin-bottom:10px; overflow:hidden; cursor:pointer; }
+.team-card-head { display:flex; align-items:center; gap:12px; padding:12px 14px; }
+.team-card-avatar { width:44px; height:44px; border-radius:50%; object-fit:cover; background:var(--s2); flex-shrink:0; }
+.team-card-avatar-placeholder { width:44px; height:44px; border-radius:50%; background:var(--gold2); display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--gold-deep); flex-shrink:0; }
+.team-card-name { font-size:13.5px; font-weight:700; }
+.team-card-role { font-size:11.5px; color:var(--t3); }
+.team-card-skill { margin-left:auto; font-size:10px; font-weight:800; padding:3px 9px; border-radius:20px; background:var(--gold2); color:var(--gold-deep); flex-shrink:0; }
+.team-card-btn { flex:1; background:var(--s2); border:1px solid var(--br2); border-radius:10px; padding:9px 10px; font-size:12px; font-weight:700; color:var(--t1); cursor:pointer; }
+.cab-messages-history-title { font-size:13px; font-weight:700; margin:20px 0 10px; }
+.cab-message-card { background:var(--s1); border:1px solid var(--br); border-radius:var(--r2); padding:12px 14px; margin-bottom:8px; }
+.cab-message-you { font-size:12.5px; color:var(--t1); line-height:1.5; }
+.cab-message-meta { font-size:10.5px; color:var(--t3); margin-top:4px; }
+.cab-message-reply { margin-top:8px; padding-top:8px; border-top:1px dashed var(--br2); font-size:12px; color:var(--t1); line-height:1.5; }
+.cab-message-reply-label { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.4px; color:var(--green); margin-bottom:3px; }
+.cab-message-pending { margin-top:8px; font-size:11px; color:var(--t3); font-style:italic; }
+.team-card-btn:active { background:var(--gold2); }
+.team-card-details { padding:0 14px 14px; font-size:12.5px; color:var(--t2); line-height:1.6; display:none; border-top:1px solid var(--br); margin-top:0; padding-top:12px; }
+.team-card.open .team-card-details { display:block; }
+.team-card-details b { color:var(--t1); }
+.rate-stars-row { display:flex; gap:6px; }
+.rate-star { font-size:22px; color:var(--br2); cursor:pointer; line-height:1; transition:color .15s; }
+.rate-star.on { color:var(--gold-deep); }
+
+/* ── Тап-пояснение от ИИ на блоках (Прогресс/Проблемы и т.п.) ── */
+.explain-btn { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; color:var(--gold-deep); cursor:pointer; margin-left:6px; font-weight:700; }
+.explain-popup { background:var(--gold2); border:1px solid var(--gold-deep); border-radius:12px; padding:0 13px; font-size:12.5px; color:var(--t1); margin-top:0; line-height:1.55; max-height:0; opacity:0; overflow:hidden; transition:max-height .32s ease, opacity .25s ease, padding .32s ease, margin-top .25s ease; }
+.explain-popup.show { display:block; max-height:6000px; opacity:1; padding:11px 13px; margin-top:8px; }
+.explain-popup.loading { color:var(--t3); }
+.explain-dots { display:inline-flex; gap:4px; padding:2px 0; }
+.explain-dots span { width:6px; height:6px; border-radius:50%; background:var(--gold-deep); opacity:.4; animation:explainDotPulse 1.1s infinite ease-in-out; }
+.explain-dots span:nth-child(2) { animation-delay:.15s; }
+.explain-dots span:nth-child(3) { animation-delay:.3s; }
+@keyframes explainDotPulse { 0%,80%,100% { opacity:.25; transform:scale(0.85); } 40% { opacity:1; transform:scale(1); } }
+
+/* ── Разворот фото с деталями отчёта ── */
+.photo-detail-body { padding:16px; }
+.photo-detail-img { width:100%; border-radius:12px; margin-bottom:14px; }
+.photo-detail-row { font-size:12.5px; color:var(--t2); margin-bottom:8px; line-height:1.5; }
+.photo-detail-row b { color:var(--t1); }
+.photo-detail-problem { background:#FDECEA; border:1px solid #F3C3BE; border-radius:10px; padding:10px 12px; font-size:12px; color:var(--red); margin-top:8px; }
+
+.cab-task-filters { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin-bottom:14px; }
+.cab-task-filters::-webkit-scrollbar { display:none; }
+.cab-tpill { flex-shrink:0; background:var(--s2); border:1px solid var(--br); border-radius:20px; padding:8px 14px; font-size:12px; font-weight:700; color:var(--t2); cursor:pointer; white-space:nowrap; }
+.cab-tpill.on { background:#111110; border-color:#111110; color:#fff; }
+.cab-task-card { background:var(--s1); border:1px solid var(--br); border-radius:var(--r2); padding:14px; margin-bottom:9px; display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.task-detail-arrow { font-size:11px; color:var(--t3); font-weight:700; margin-top:8px; cursor:pointer; }
+.task-detail-body { display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--br); }
+.task-detail-body.open { display:block; }
+.task-report-title { font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.4px; color:var(--t3); margin-bottom:6px; }
+.task-report-row { background:var(--s2); border-radius:8px; padding:8px 10px; margin-bottom:6px; }
+.task-report-who { font-size:11.5px; font-weight:700; margin-bottom:3px; }
+.task-report-date { font-size:11px; color:var(--t2); }
+.task-problem-block { background:var(--red2); border:1px solid #F3C6C4; border-radius:10px; padding:10px 12px; margin-bottom:12px; }
+.task-problem-label { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.4px; color:var(--red); }
+.task-problem-text { font-size:12px; color:var(--t1); margin-top:3px; line-height:1.5; }
+.cab-task-card.hl { border-color:var(--gold3); background:var(--gold2); }
+.cab-task-info .cab-tname { font-size:13.5px; font-weight:700; margin-bottom:3px; }
+.cab-task-info .cab-tsub { font-size:11.5px; color:var(--t2); }
+.cab-status-chip { flex-shrink:0; font-size:10.5px; font-weight:800; padding:5px 10px; border-radius:20px; white-space:nowrap; }
+.cab-status-chip.progress { background:var(--gold2); color:var(--orange); border:1px solid var(--gold3); }
+.cab-status-chip.done { background:var(--green2); color:var(--green); }
+.cab-status-chip.pending { background:var(--s2); color:var(--t3); border:1px solid var(--br2); }
+.cab-status-chip.rework { background:var(--red2); color:var(--red); border:1px solid #F3C3BE; }
+.cab-task-hint { margin-top:6px; font-size:11.5px; color:var(--t2); background:var(--s2); border:1px solid var(--br); border-radius:var(--r2); padding:11px 13px; line-height:1.5; }
+
+.cab-prob-meta { font-size:12.5px; color:var(--t2); margin-bottom:14px; }
+.cab-prob-meta b { color:var(--t1); }
+.cab-prob-card { border-radius:var(--r2); padding:14px 15px; margin-bottom:10px; border:1px solid; }
+.cab-prob-card.crit { background:var(--red2); border-color:#F3C6C4; }
+.cab-prob-card.med { background:var(--gold2); border-color:var(--gold3); }
+.cab-prob-top { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:5px; }
+.cab-prob-title { font-size:13.5px; font-weight:700; }
+.cab-plevel { flex-shrink:0; font-size:10px; font-weight:800; padding:4px 9px; border-radius:20px; white-space:nowrap; }
+.cab-plevel.crit { background:#F6D3D1; color:var(--red); }
+.cab-plevel.med { background:var(--gold3); color:var(--orange); }
+.cab-plevel.done { background:var(--green2); color:var(--green); }
+.cab-prob-desc { font-size:12px; color:var(--t2); line-height:1.55; }
+.problems-subtabs { display:flex; gap:8px; margin-bottom:14px; }
+.problems-subtab { flex:1; text-align:center; padding:9px; border-radius:10px; background:var(--s2); font-size:12px; font-weight:700; color:var(--t3); cursor:pointer; }
+.problems-subtab.on { background:var(--gold-deep); color:#fff; }
+.cab-prob-section { margin-top:10px; }
+.cab-prob-section.resolution { padding-top:10px; border-top:1px dashed var(--br2); }
+.cab-prob-section-label { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.4px; color:var(--t3); margin-bottom:4px; }
+.cab-prob-section.resolution .cab-prob-section-label { color:var(--green); }
+.cab-prob-actions { display:flex; gap:6px; margin-top:11px; flex-wrap:wrap; }
+.cab-tag-btn { font-size:11px; font-weight:700; padding:7px 12px; border-radius:9px; background:#fff; border:1px solid var(--br2); cursor:pointer; color:var(--t1); }
+.cab-tag-btn:active { background:var(--s2); }
+.cab-prob-footnote { font-size:11.5px; color:var(--t3); line-height:1.6; margin-top:6px; }
+
+.cab-fin-meta { font-size:12.5px; color:var(--t2); margin-bottom:14px; }
+.cab-fin-meta b.risk { color:var(--orange); }
+.cab-fin-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.cab-budget-bar-wrap { margin-bottom:16px; }
+.cab-budget-bar-track { height:10px; background:var(--s2); border-radius:20px; overflow:hidden; }
+.cab-budget-bar-fill { height:100%; background:var(--gold-deep); border-radius:20px; transition:width .4s ease; }
+.cab-budget-bar-fill.over { background:var(--red); }
+.cab-budget-bar-label { font-size:11.5px; color:var(--t3); margin-top:6px; }
+.cab-budget-bar-label.over { color:var(--red); font-weight:700; }
+.cab-budget-overspend-note { font-size:11.5px; color:var(--red); font-weight:700; margin-top:4px; }
+.cab-budget-projection-note { background:var(--red2); border:1px solid #F3C6C4; border-radius:10px; padding:11px 13px; font-size:12px; color:var(--t1); line-height:1.5; margin-bottom:14px; }
+.cab-readiness-block { background:var(--s1); border:1px solid var(--br); border-radius:var(--r2); padding:14px; margin-bottom:12px; cursor:pointer; }
+.cab-readiness-top { display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:8px; }
+.cab-readiness-pct { color:var(--gold-deep); }
+.cab-readiness-track { height:8px; background:var(--s2); border-radius:8px; overflow:hidden; }
+.cab-readiness-fill { height:100%; background:var(--gold-deep); border-radius:8px; transition:width .4s ease; }
+.cab-readiness-warning { font-size:11.5px; color:var(--red); font-weight:600; margin-top:8px; }
+.cab-readiness-more-btn { font-size:11px; font-weight:700; color:var(--gold-deep); margin-top:10px; cursor:pointer; text-decoration:underline; }
+.cab-readiness-detail { display:none; background:var(--s1); border:1px solid var(--br); border-radius:var(--r2); padding:14px; margin:-4px 0 12px; }
+.cab-readiness-detail.open { display:block; }
+.cab-readiness-detail-title { font-size:12px; font-weight:700; color:var(--t2); margin-bottom:6px; }
+.cab-readiness-detail-row { display:flex; justify-content:space-between; gap:8px; font-size:12px; padding:5px 0; border-bottom:1px solid var(--br); }
+.cab-readiness-detail-row:last-child { border-bottom:none; }
+.cab-readiness-detail-days { color:var(--red); font-weight:700; white-space:nowrap; flex-shrink:0; }
+.cab-fin-chart-title { font-size:13px; font-weight:700; margin:18px 0 10px; }
+.budget-phase-block { background:var(--s1); border:1px solid var(--br); border-radius:var(--r2); margin-bottom:8px; overflow:hidden; }
+.budget-phase-head { display:flex; justify-content:space-between; gap:8px; padding:12px 14px; cursor:pointer; font-size:12.5px; font-weight:700; }
+.budget-phase-head span:first-child { min-width:0; overflow-wrap:break-word; }
+.budget-phase-total { color:var(--gold-deep); flex-shrink:0; white-space:nowrap; }
+.budget-phase-body { display:none; padding:0 14px 12px; }
+.budget-phase-body.open { display:block; }
+.budget-task-block { background:var(--s2); border-radius:10px; margin-top:8px; padding:0 10px; }
+.budget-task-head { display:flex; justify-content:space-between; gap:8px; padding:9px 2px; cursor:pointer; font-size:12px; font-weight:600; }
+.budget-task-head span:first-child { min-width:0; overflow-wrap:break-word; }
+.budget-task-total { color:var(--t2); flex-shrink:0; white-space:nowrap; }
+.budget-task-body { display:none; padding-bottom:8px; }
+.budget-task-body.open { display:block; }
+.budget-expense-row { background:var(--s1); border:1px solid var(--br); border-radius:10px; padding:10px 12px; margin-top:6px; }
+.budget-expense-top { display:flex; justify-content:space-between; gap:8px; font-size:12px; font-weight:600; }
+.budget-expense-top span:first-child { min-width:0; overflow-wrap:break-word; }
+.budget-expense-amount { color:var(--t1); font-weight:700; flex-shrink:0; white-space:nowrap; }
+.budget-expense-meta { font-size:10.5px; color:var(--t3); margin-top:3px; }
+.budget-expense-docs { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.budget-doc-chip { font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:20px; background:var(--gold2); color:var(--gold-deep); text-decoration:none; cursor:pointer; }
+.budget-doc-view { background:var(--s2); color:var(--t2); border:1px solid var(--br2); }
+.expense-doc-item { display:flex; align-items:center; gap:10px; background:var(--s1); border:1px solid var(--br); border-radius:10px; padding:8px; text-decoration:none; color:var(--t1); font-size:12.5px; }
+.expense-doc-item img { width:44px; height:44px; border-radius:8px; object-fit:cover; background:var(--s2); }
+.budget-doc-upload { background:var(--s2); color:var(--t2); border:1px dashed var(--br2); }
+.budget-expense-explain-btn { display:inline-flex; align-items:center; gap:3px; font-size:10.5px; font-weight:700; color:var(--gold-deep); background:var(--gold2); padding:4px 9px; border-radius:20px; margin-top:8px; cursor:pointer; }
+.budget-expense-explain-btn:active { background:var(--gold-deep); color:#fff; }
+.worker-materials-block { margin-top:8px; background:var(--s1); border:1px dashed var(--br2); border-radius:10px; padding:9px 11px; }
+.worker-materials-title { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.4px; color:var(--t3); margin-bottom:6px; }
+.worker-material-row { padding:5px 0; border-top:1px solid var(--br); }
+.worker-material-row:first-of-type { border-top:none; }
+.worker-material-top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 8px; font-size:11.5px; }
+.worker-material-name { flex:1 1 auto; min-width:60%; overflow-wrap:break-word; color:var(--t1); font-weight:600; }
+.worker-material-qty { color:var(--t2); flex-shrink:1; min-width:0; overflow-wrap:break-word; max-width:100%; }
+.worker-material-meta { font-size:10px; color:var(--t3); margin-top:2px; }
+.cab-fin-chart { display:flex; flex-direction:column; gap:10px; }
+.cab-fin-bar-row { margin-bottom:10px; }
+.cab-fin-bar-top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px; gap:8px; }
+.cab-fin-bar-label { font-size:12px; color:var(--t2); line-height:1.3; }
+.cab-fin-bar-track { height:14px; background:var(--s2); border-radius:8px; overflow:hidden; }
+.cab-fin-bar-fill { height:100%; background:var(--gold); border-radius:8px; min-width:3px; }
+.cab-fin-bar-value { font-size:11px; font-weight:700; color:var(--t1); white-space:nowrap; }
+.cab-fin-card { background:var(--s1); border:1px solid var(--br); border-radius:var(--r2); padding:14px; }
+.cab-fin-card .cab-lbl { font-size:10.5px; color:var(--t3); font-weight:600; text-transform:uppercase; letter-spacing:.4px; margin-bottom:6px; }
+.cab-fin-card .cab-val { font-family:'Manrope',sans-serif; font-size:18px; font-weight:800; }
+.cab-fin-card.plus .cab-val { color:var(--green); }
+.cab-purchase-card { background:var(--s1); border:1px solid var(--br); border-radius:var(--r2); padding:14px 15px; }
+.cab-purchase-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+.cab-purchase-name { font-size:13.5px; font-weight:700; }
+.cab-wait-badge { background:var(--blue2); color:var(--blue); font-size:10px; font-weight:800; padding:4px 9px; border-radius:20px; flex-shrink:0; }
+.cab-purchase-sub { font-size:12px; color:var(--t2); }
+.cab-fin-footnote { font-size:11.5px; color:var(--t3); line-height:1.6; margin-top:12px; }
+
+.cab-smeta-total { background:#111110; color:#fff; border-radius:var(--r2); padding:16px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; }
+.cab-smeta-total .cab-lbl { font-size:11px; color:rgba(255,255,255,.55); font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+.cab-smeta-total .cab-val { font-family:'Manrope',sans-serif; font-size:21px; font-weight:800; color:var(--gold); }
+.cab-smeta-row { display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--s1); border:1px solid var(--br); border-radius:var(--r2); padding:12px 14px; margin-bottom:8px; }
+.cab-smeta-name { font-size:13px; font-weight:700; margin-bottom:2px; }
+.cab-smeta-qty { font-size:11.5px; color:var(--t2); }
+.cab-smeta-price { font-family:'Manrope',sans-serif; font-size:14.5px; font-weight:800; flex-shrink:0; }
+.cab-empty { text-align:center; padding:52px 20px; }
+.cab-empty svg { width:42px; height:42px; color:var(--t3); margin:0 auto 14px; }
+.cab-empty h4 { font-size:14.5px; font-weight:700; margin-bottom:6px; }
+.cab-empty p { font-size:12.5px; color:var(--t2); line-height:1.6; max-width:260px; margin:0 auto; }
+
+.cab-obj-picker-item { display:flex; align-items:center; gap:12px; padding:13px; border-radius:var(--r2); border:1px solid var(--br); margin-bottom:8px; cursor:pointer; }
+.cab-obj-picker-item.sel { border-color:var(--gold-deep); background:var(--gold2); }
+.cab-obj-picker-name { font-size:13.5px; font-weight:700; }
+.cab-obj-picker-sub { font-size:11.5px; color:var(--t2); }
+
+/* ── НОВОЕ: зона загрузки сметы ── */
+.cab-smeta-upload-zone { border:2px dashed var(--br2); border-radius:var(--r2); padding:26px 18px; text-align:center;
+  background:var(--s2); cursor:pointer; transition:border-color .2s, background .2s; margin-bottom:6px; }
+.cab-smeta-upload-zone.drag-over { border-color:var(--gold-deep); background:var(--gold2); }
+.cab-smeta-upload-title { font-size:13.5px; font-weight:700; margin-top:10px; }
+.cab-smeta-upload-sub { font-size:11.5px; color:var(--t2); margin-top:3px; }
+.cab-smeta-upload-status { font-size:11.5px; color:var(--t2); margin-top:10px; min-height:14px; }
+.cab-smeta-selected-name { font-size:13px; font-weight:700; color:var(--t1); margin-bottom:10px; }
+.cab-smeta-selected-actions { display:flex; gap:8px; justify-content:center; }
+.cab-smeta-selected-actions .cab-mini-btn { flex:none; width:auto; padding:9px 18px; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+<nav class="nav">
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M14 40 L50 14 L86 40" stroke="#15150F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M70 22 L70 40" stroke="#C98700" stroke-width="6" stroke-linecap="round"/>
+        <path d="M55 40 H38 C28 40 28 56 38 56 H58 C68 56 68 72 58 72 H32" stroke="#15150F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M58 40 L74 78 L88 40" stroke="#C98700" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+    </div>
+    <div class="logo-text">SV House<small>Контроль стройки/ремонта</small></div>
+  </div>
+  <div class="nav-pagecap" id="nav-pagecap"></div>
+</nav>
+
+<!-- ══════════════ НОВОЕ: КАБИНЕТ КЛИЕНТА ══════════════ -->
+<div class="screen" id="screen-cabinet">
+  <div class="cab-switch-wrap">
+    <div class="cab-switch" onclick="openModal('objects')">
+      <div class="cab-switch-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V9z"/></svg></div>
+      <div class="cab-switch-text">
+        <div class="cab-switch-name" id="cab-switch-name">—</div>
+        <div class="cab-switch-sub" id="cab-switch-sub">—</div>
+      </div>
+      <svg class="cab-switch-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6l4 4 4-4"/></svg>
+    </div>
+  </div>
+  <div class="cab-subtabs-wrap"><div class="cab-subtabs" id="cab-subtabs"></div></div>
+  <div class="ai-hint-banner" id="ai-hint-banner">ИИ-ассистент SV House — нажмите на карточку с данными, чтобы получить пояснение</div>
+  <div id="cab-panel-object" class="cab-panel"></div>
+  <div id="cab-panel-progress" class="cab-panel"></div>
+  <div id="cab-panel-photos" class="cab-panel"></div>
+  <div id="cab-panel-tasks" class="cab-panel"></div>
+  <div id="cab-panel-problems" class="cab-panel"></div>
+  <div id="cab-panel-money" class="cab-panel"></div>
+  <div id="cab-panel-team" class="cab-panel"></div>
+  <div id="cab-panel-smeta" class="cab-panel" style="padding:0;">
+    <div class="cchat-messages" id="smeta-chat-messages" style="padding:14px;"></div>
+    <div id="smeta-staged-files" class="smeta-staged-files"></div>
+    <div class="cchat-input-row">
+      <span class="smeta-attach-btn" onclick="document.getElementById('smeta-file-input').click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+      </span>
+      <input type="file" id="smeta-file-input" accept="image/*,.pdf,.xlsx,.xls,.docx" multiple style="display:none;" onchange="stageSmetaFiles(this.files)">
+      <input type="text" class="cchat-input" id="smeta-chat-input" placeholder="Задайте вопрос или задание по смете..." onkeydown="if(event.key==='Enter') sendSmetaMessage()">
+      <button class="cchat-send-btn" onclick="sendSmetaMessage()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+      </button>
+    </div>
+  </div>
+  <!-- Сообщения и ИИ-чат больше не отдельные вкладки — см. плавающую кнопку и floating-ai-modal ниже -->
+</div>
+
+<!-- ══════════════ НОВОЕ: СМЕТА (отдельная вкладка, не подвкладка кабинета) ══════════════ -->
+
+<!-- HOME (не изменено) -->
+<div class="screen active" id="screen-home">
+  <div class="home-hero">
+    <div class="home-mark">
+      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M14 40 L50 14 L86 40" stroke="#15150F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M70 22 L70 40" stroke="#C98700" stroke-width="6" stroke-linecap="round"/>
+        <path d="M55 40 H38 C28 40 28 56 38 56 H58 C68 56 68 72 58 72 H32" stroke="#15150F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M58 40 L74 78 L88 40" stroke="#C98700" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+    </div>
+    <div class="tag"><span class="tag-dot"></span>Личный кабинет SV House</div>
+    <h1>Стройка<br><span>под контролем</span></h1>
+    <p>Прогресс объекта, фотоотчёты бригады, задачи и бюджет — в одном кабинете. Плюс поиск цен на стройматериалы по 10 сайтам Беларуси.</p>
+  </div>
+
+  <div id="client-gate" style="display:none; margin:0 22px 20px; padding:16px; border:1px solid var(--gold3); background:var(--gold2); border-radius:12px; text-align:center;">
+    <div style="font-size:13.5px; font-weight:700; margin-bottom:6px;">Доступ пока не открыт</div>
+    <p style="font-size:12.5px; color:var(--t2); line-height:1.6; margin-bottom:14px;">Чтобы получить доступ к разделам, поделитесь номером телефона в Telegram-боте — так мы точно знаем, что это вы, и никто не сможет открыть чужой объект по чужому номеру.</p>
+    <a id="client-gate-link" href="#" target="_blank" class="cta-btn" style="text-decoration:none;">
+      Открыть бота
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+    </a>
+  </div>
+
+  <div id="client-error-box" style="display:none; margin:0 22px 20px; padding:14px; border:1px solid var(--red2); background:var(--red2); border-radius:12px; text-align:center;">
+    <p id="client-error-message" style="font-size:12.5px; color:var(--t1); margin-bottom:10px;">Не удалось загрузить данные.</p>
+    <button onclick="location.reload()" style="background:#111110; color:#fff; border:none; border-radius:9px; padding:10px 20px; font-size:12.5px; font-weight:700; cursor:pointer;">Обновить</button>
+  </div>
+
+  <button class="cta-btn" onclick="openCabinetOrNotice()">
+    Открыть кабинет
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+  </button>
+
+  <div class="sources-section">
+    <div class="sources-section-title">Источники данных</div>
+    <div class="sources-grid">
+      <div class="source-chip src-oma"><span class="source-chip-name">OMA</span><span class="source-chip-sub">oma.by</span></div>
+      <div class="source-chip src-mile"><span class="source-chip-name">Mile</span><span class="source-chip-sub">mile.by</span></div>
+      <div class="source-chip src-postroyka"><span class="source-chip-name">Postroyka</span><span class="source-chip-sub">postroyka.by</span></div>
+      <div class="source-chip src-mamont"><span class="source-chip-name">Mamont</span><span class="source-chip-sub">mamont.by</span></div>
+      <div class="source-chip src-sdelai"><span class="source-chip-name">Sdelai Sam</span><span class="source-chip-sub">sdelaysam.by</span></div>
+      <div class="source-chip src-fishka"><span class="source-chip-name">Fishka</span><span class="source-chip-sub">fishkaremonta.by</span></div>
+      <div class="source-chip src-ekt"><span class="source-chip-name">EKT</span><span class="source-chip-sub">ekt.by</span></div>
+      <div class="source-chip src-baumarket"><span class="source-chip-name">Baumarket</span><span class="source-chip-sub">baumarket.by</span></div>
+      <div class="source-chip src-skladna"><span class="source-chip-name">Skladna</span><span class="source-chip-sub">skladna.by</span></div>
+      <div class="source-chip src-7745"><span class="source-chip-name">7745.by</span><span class="source-chip-sub">7745.by</span></div>
+      <div class="source-chip src-21vek"><span class="source-chip-name">21vek</span><span class="source-chip-sub">21vek.by</span></div>
+    </div>
+  </div>
+
+  <div class="section-eyebrow">Что внутри</div>
+
+  <div class="home-features">
+    <div class="feat" onclick="openCabinetOrNotice()" style="cursor:pointer">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--gold-deep)" stroke-width="1.8"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/></svg>
+      </div>
+      <div>
+        <h3>Кабинет объекта</h3>
+        <p>Готовность, этапы работ, фотоотчёты бригады и задачи — обновляются по мере работы на объекте</p>
+      </div>
+    </div>
+    <div class="feat" onclick="goTo('analyzer')" style="cursor:pointer">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      </div>
+      <div>
+        <h3>Поиск цен по рынку</h3>
+        <p>Сравнивайте цены на материалы сразу на 10 сайтах Беларуси — дешёвое всегда наверху</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ANALYZER (не изменено — только цвета через переменные) -->
+<div class="screen" id="screen-analyzer">
+  <div class="az-head">
+    <h2>Поиск цен</h2>
+    <p>Введите материал — найдём везде</p>
+  </div>
+
+  <div class="search-area">
+    <div class="search-row">
+      <div class="s-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      </div>
+      <input type="text" id="search-input" placeholder="Например: цемент, краска..." autocomplete="off" autocorrect="off">
+      <button class="s-btn" onclick="runSearch()">Найти</button>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="pill on" data-sort="cheap" onclick="setSort(this)">Дешевле</div>
+    <div class="pill" data-sort="expensive" onclick="setSort(this)">Дороже</div>
+  </div>
+
+  <div class="site-filter-wrap">
+    <div class="site-filter-label">Источник</div>
+    <div class="site-tabs-scroll" id="site-tabs">
+      <div class="site-tab on" data-src="all" onclick="setSite(this)">Все</div>
+      <div class="site-tab" data-src="ОМА" onclick="setSite(this)"><span class="site-tab-dot"></span>OMA</div>
+      <div class="site-tab" data-src="Mile" onclick="setSite(this)"><span class="site-tab-dot"></span>Mile</div>
+      <div class="site-tab" data-src="Постройка" onclick="setSite(this)"><span class="site-tab-dot"></span>Postroyka</div>
+      <div class="site-tab" data-src="Мамонт" onclick="setSite(this)"><span class="site-tab-dot"></span>Mamont</div>
+      <div class="site-tab" data-src="Сделай Сам" onclick="setSite(this)"><span class="site-tab-dot"></span>Sdelai Sam</div>
+      <div class="site-tab" data-src="Фишка Ремонта" onclick="setSite(this)"><span class="site-tab-dot"></span>Fishka</div>
+      <div class="site-tab" data-src="ЕКТ" onclick="setSite(this)"><span class="site-tab-dot"></span>EKT</div>
+      <div class="site-tab" data-src="Баумаркет" onclick="setSite(this)"><span class="site-tab-dot"></span>Baumarket</div>
+      <div class="site-tab" data-src="Склад на" onclick="setSite(this)"><span class="site-tab-dot"></span>Skladna</div>
+      <div class="site-tab" data-src="7745.by" onclick="setSite(this)"><span class="site-tab-dot"></span>7745.by</div>
+      <div class="site-tab" data-src="21 век" onclick="setSite(this)"><span class="site-tab-dot"></span>21vek</div>
+    </div>
+  </div>
+
+  <div class="loading-state" id="loading">
+    <div class="spin-wrap">
+      <div class="spin-ring"></div>
+      <div class="spin-dot"></div>
+    </div>
+    <div class="loading-label">Ищем…</div>
+    <ul class="steps">
+      <li id="step1" class="active"><span class="step-dot"></span>Анализ сетей</li>
+      <li id="step2"><span class="step-dot"></span>Обработка</li>
+      <li id="step3"><span class="step-dot"></span>AI фильтрация</li>
+    </ul>
+  </div>
+
+  <div class="state-box show" id="state-empty">
+    <div class="state-icon" style="background:var(--s1)">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--gold-deep)" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    </div>
+    <h3>Начните поиск</h3>
+    <p>Введите название строительного материала — найдём цены на 10 сайтах Беларуси</p>
+  </div>
+
+  <div class="state-box" id="state-notfound">
+    <div class="state-icon" style="background:var(--s1)">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="1.8"><path d="M9.172 14.828 12 12m0 0 2.828-2.828M12 12 9.172 9.172M12 12l2.828 2.828M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/></svg>
+    </div>
+    <h3>Ничего не найдено</h3>
+    <p>Попробуйте другой запрос или уточните название товара</p>
+  </div>
+
+  <div class="state-box" id="state-error">
+    <div class="state-icon" style="background:var(--red2)">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+    </div>
+    <h3>Ошибка соединения</h3>
+    <p>Не удалось получить данные от серверов</p>
+    <button class="retry-btn" onclick="runSearch()">Повторить</button>
+  </div>
+
+  <div class="summary" id="summary">
+    <div class="summary-top">Итог поиска</div>
+    <div class="summary-grid">
+      <div class="sum-item">
+        <span class="sum-val" id="sum-count" style="color:var(--blue)">0</span>
+        <span class="sum-sub">позиций</span>
+      </div>
+      <div class="sum-item">
+        <span class="sum-val" id="sum-sources" style="color:var(--gold-deep)">—</span>
+        <span class="sum-sub">источников</span>
+      </div>
+      <div class="sum-item">
+        <span class="sum-val" id="sum-min" style="color:var(--green)">—</span>
+        <span class="sum-sub">мин. цена</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="results-area">
+    <div class="results-hd" id="results-hd" style="display:none">
+      <span class="results-hd-label">Предложения</span>
+      <span class="results-count" id="results-count"></span>
+    </div>
+    <div id="results-list"></div>
+    <div class="site-empty" id="site-empty">
+      <div class="site-empty-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/></svg>
+      </div>
+      <h3>Товаров нет</h3>
+      <p>По запросу ничего не найдено на этом сайте. Попробуйте другой источник или поиск по всем сайтам.</p>
+      <div class="site-empty-src" id="site-empty-label">—</div>
+    </div>
+  </div>
+
+  <div class="pagination" id="pagination">
+    <button class="pg-btn" id="pg-prev" onclick="changePage(-1)">← Назад</button>
+    <span class="pg-info" id="pg-info">1 / 1</span>
+    <button class="pg-btn" id="pg-next" onclick="changePage(1)">Далее →</button>
+  </div>
+</div>
+
+<!-- ACCOUNT (не изменено — только цвета и заголовок "Кабинет"→"Профиль", т.к. это имя теперь занято новым разделом) -->
+<div class="screen" id="screen-account">
+  <div class="acc-head">
+    <h2>Профиль</h2>
+    <p>Личные данные и избранное</p>
+  </div>
+
+  <div class="acc-profile">
+    <div class="acc-avatar" id="acc-avatar">SV</div>
+    <div class="acc-info">
+      <div class="acc-name" id="acc-name">Гость</div>
+      <div class="acc-sub" id="acc-sub">Telegram не подключён</div>
+      <div class="acc-badge">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 13l4 4L19 7"/></svg>
+        Пользователь SV House
+      </div>
+    </div>
+  </div>
+
+  <div class="acc-list">
+    <div class="acc-item" onclick="openModal('profile')">
+      <div class="acc-item-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--gold-deep)" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg>
+      </div>
+      <div class="acc-item-text">
+        <div class="acc-item-title">Профиль</div>
+        <div class="acc-item-desc">Имя, контакты, объект</div>
+      </div>
+      <svg class="acc-item-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4l4 4-4 4"/></svg>
+    </div>
+    <div class="acc-item" onclick="openModal('favorites')">
+      <div class="acc-item-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--gold-deep)" stroke-width="1.8"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      </div>
+      <div class="acc-item-text">
+        <div class="acc-item-title">Избранное</div>
+        <div class="acc-item-desc">Сохранённые товары</div>
+      </div>
+      <svg class="acc-item-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4l4 4-4 4"/></svg>
+    </div>
+    <div class="acc-item" onclick="openModal('about')">
+      <div class="acc-item-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      </div>
+      <div class="acc-item-text">
+        <div class="acc-item-title">О сервисе</div>
+        <div class="acc-item-desc">Как работает SV House</div>
+      </div>
+      <svg class="acc-item-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4l4 4-4 4"/></svg>
+    </div>
+  </div>
+
+  <div class="acc-note">
+    <p>Данные профиля и избранное хранятся на вашем устройстве. <b>Ни один сервер не собирает вашу историю поиска.</b></p>
+  </div>
+</div>
+
+</div>
+
+<!-- TABBAR — состав вкладок собирается динамически JS-функцией renderTabbar(),
+     потому что "Кабинет" и "Смета" видны только если у ТЕКУЩЕГО объекта
+     включена соответствующая услуга (controlEnabled / smetaEnabled). -->
+<div class="tabbar">
+  <div class="tabbar-inner" id="tabbar-inner">
+    <div class="tabbar-glider" id="tabbar-glider"></div>
+  </div>
+</div>
+
+<!-- НОВОЕ: плавающая кнопка "Спросить" — доступна с любой вкладки кабинета,
+     заменяет собой прежние отдельные вкладки "Сообщения" и "ИИ чат". -->
+<div class="floating-ai-btn" id="floating-ai-btn" onclick="openFloatingAiChat()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+  <span>Спросить</span>
+</div>
+
+<div class="floating-ai-modal" id="floating-ai-modal">
+  <div class="floating-ai-modal-inner">
+    <div class="floating-ai-modal-header">
+      <span>ИИ-ассистент</span>
+      <span class="floating-ai-modal-close" onclick="closeFloatingAiChat()">✕</span>
+    </div>
+    <div class="cchat-messages" id="floating-ai-messages"></div>
+    <div class="cchat-input-row">
+      <input type="text" class="cchat-input" id="floating-ai-input" placeholder="Спросите что угодно..." onkeydown="if(event.key==='Enter') sendFloatingAiMessage()">
+      <button class="cchat-send-btn" onclick="sendFloatingAiMessage()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="floating-ai-modal" id="expense-docs-modal">
+  <div class="floating-ai-modal-inner" style="height:auto; max-height:60vh;">
+    <div class="floating-ai-modal-header">
+      <span id="expense-docs-title">Документы</span>
+      <span class="floating-ai-modal-close" onclick="closeExpenseDocsModal()">✕</span>
+    </div>
+    <div id="expense-docs-body" style="padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
+<div class="floating-ai-modal" id="staff-chat-modal">
+  <div class="floating-ai-modal-inner">
+    <div class="floating-ai-modal-header">
+      <span id="staff-chat-title">Переписка</span>
+      <span class="floating-ai-modal-close" onclick="closeStaffChatModal()">✕</span>
+    </div>
+    <div class="cchat-messages" id="staff-chat-messages"></div>
+    <div class="cchat-input-row">
+      <input type="text" class="cchat-input" id="staff-chat-input" placeholder="Написать сообщение..." onkeydown="if(event.key==='Enter') sendStaffChatMessage()">
+      <button class="cchat-send-btn" onclick="sendStaffChatMessage()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+
+
+<div class="cab-photo-lightbox" id="cab-photo-lightbox">
+  <div class="cab-photo-lightbox-close" onclick="closeCabPhotoLightbox()">✕</div>
+  <div style="max-height:90vh; overflow-y:auto; width:100%; max-width:480px;">
+    <img id="cab-photo-lightbox-img" src="" style="width:100%; border-radius:12px;">
+    <div class="photo-detail-body" id="cab-photo-lightbox-details"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal()">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-drag-handle"></div>
+    <div class="modal-header">
+      <h3 id="modal-title"></h3>
+      <button class="modal-close-btn" onclick="closeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const API_URL = window.location.origin;
+const PAGE_SIZE = 12;
+
+// Профиль
+let profile = { name: "", phone: "", address: "", tg_id: "", tg_username: "" };
+try { profile = JSON.parse(localStorage.getItem('sv_profile')) || profile; } catch(e) {}
+
+// Telegram
+const tg = window.Telegram?.WebApp;
+let TG_USER = null;
+
+if (tg) {
+  tg.expand(); tg.setHeaderColor('#FAF9F5'); tg.setBackgroundColor('#FAF9F5');
+  const u = tg.initDataUnsafe?.user;
+  if (u) {
+    TG_USER = u;
+    profile.tg_id = String(u.id || '');
+    profile.tg_username = u.username || '';
+    localStorage.setItem('sv_profile', JSON.stringify(profile));
+
+    if (profile.tg_id) {
+      fetch(`${API_URL}/user/${profile.tg_id}`)
+        .then(r => r.json())
+        .then(data => {
+          if (data.status === 'ok' && data.user) {
+            const srv = data.user;
+            profile = {
+              tg_id: srv.tg_id || profile.tg_id,
+              tg_username: srv.username || profile.tg_username,
+              name: srv.name || profile.name,
+              phone: srv.phone || profile.phone,
+              address: srv.address || profile.address,
+            };
+            localStorage.setItem('sv_profile', JSON.stringify(profile));
+            initProfileDisplay();
+          }
+        })
+        .catch(e => console.log('[Profile] Сервер недоступен'));
+    }
+
+    if (!profile.name) {
+      const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ') || 'Пользователь';
+      document.getElementById('acc-name').textContent = fullName;
+      const ini = fullName.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+      document.getElementById('acc-avatar').textContent = ini || 'SV';
+    }
+    document.getElementById('acc-sub').textContent = u.username ? '@' + u.username : 'Telegram подключён';
+  }
+}
+
+let allResults = [], filtered = [], sortMode = 'cheap', siteMode = 'all', page = 1;
+
+let favorites = [];
+try { favorites = JSON.parse(localStorage.getItem('sv_favorites')) || []; } catch(e) {}
+
+function initProfileDisplay() {
+  if (profile?.name) {
+    document.getElementById('acc-name').textContent = profile.name;
+    const ini = profile.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+    document.getElementById('acc-avatar').textContent = ini || 'SV';
+  }
+  let sub = profile?.tg_username ? '@' + profile.tg_username : 'Telegram не подключён';
+  if (profile?.address) sub += ' | ' + profile.address;
+  document.getElementById('acc-sub').textContent = sub;
+}
+initProfileDisplay();
+
+// ── НОВОЕ: динамический таббар ──
+// "Кабинет" и "Смета" показываются только если у ТЕКУЩЕГО выбранного
+// объекта включена соответствующая услуга (controlEnabled / smetaEnabled).
+// Главная / Поиск / Профиль видны всегда, независимо от объекта.
+const TAB_DEFS = {
+  cabinet: { label: 'Кабинет', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/></svg>` },
+  home:    { label: 'Главная', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>` },
+  analyzer:{ label: 'Поиск',   icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>` },
+  account: { label: 'Профиль', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg>` },
+};
+
+let TAB_ORDER = ['home', 'analyzer', 'account']; // пересчитывается в renderTabbar()
+let CAPTIONS = { home: '', analyzer: 'Поиск цен', account: 'Профиль' };
+
+function getVisibleTabIds(){
+  const o = (typeof getCurrentObject === 'function') ? getCurrentObject() : null;
+  const ids = [];
+  if (o && o.controlEnabled) ids.push('cabinet');
+  ids.push('home', 'analyzer', 'account');
+  return ids;
+}
+
+function renderTabbar(){
+  const ids = getVisibleTabIds();
+  TAB_ORDER = ids;
+  CAPTIONS = {};
+  ids.forEach(id => { CAPTIONS[id] = id === 'home' ? '' : TAB_DEFS[id].label + (id === 'analyzer' ? ' цен' : ''); });
+
+  const inner = document.getElementById('tabbar-inner');
+  const glider = document.getElementById('tabbar-glider');
+  inner.style.gridTemplateColumns = `repeat(${ids.length}, 1fr)`;
+  // Пересобираем кнопки, глайдер оставляем на месте (он не внутри перезаписываемой части)
+  inner.querySelectorAll('.tab-item').forEach(el => el.remove());
+  ids.forEach(id => {
+    const def = TAB_DEFS[id];
+    const btn = document.createElement('button');
+    btn.className = 'tab-item';
+    btn.dataset.screen = id;
+    btn.onclick = () => goTo(id);
+    btn.innerHTML = def.icon + def.label;
+    inner.appendChild(btn);
+  });
+  glider.style.width = `calc((100% - 12px) / ${ids.length})`;
+
+  // Если сейчас активен экран, которого больше нет в таббаре (например,
+  // отключили услугу или переключили объект без доступа) — уводим на Главную.
+  const activeEl = document.querySelector('.screen.active');
+  const activeId = activeEl ? activeEl.id.replace('screen-', '') : null;
+  if (!activeId || !ids.includes(activeId)) {
+    goTo('home');
+  } else {
+    goTo(activeId); // пересчитать позицию активной вкладки/глайдера под новый состав
+  }
+}
+
+function goTo(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.toggle('active', t.dataset.screen === name));
+  const idx = TAB_ORDER.indexOf(name);
+  if (idx >= 0) document.getElementById('tabbar-glider').style.transform = `translateX(${idx * 100}%)`;
+  const cap = document.getElementById('nav-pagecap');
+  if (CAPTIONS[name]) { cap.textContent = CAPTIONS[name]; cap.classList.add('show'); }
+  else cap.classList.remove('show');
+  // НОВОЕ: плавающая кнопка "Спросить" видна только в кабинете объекта —
+  // на "Главной"/"Поиске"/"Профиле" она не нужна.
+  document.getElementById('floating-ai-btn').classList.toggle('show', name === 'cabinet');
+  window.scrollTo(0, 0);
+}
+
+// Кнопки на Главной ведут в Кабинет/Смету только если объект даёт туда доступ —
+// иначе честно объясняем, что раздел пока не открыт, вместо показа пустого экрана.
+function openCabinetOrNotice(){
+  if (TAB_ORDER.includes('cabinet')) { goTo('cabinet'); }
+  else { showToast('Кабинет объекта пока не открыт менеджером'); }
+}
+
+function setSort(el) {
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('on'));
+  el.classList.add('on'); sortMode = el.dataset.sort; page = 1; render();
+}
+
+function setSite(el) {
+  document.querySelectorAll('.site-tab').forEach(t => t.classList.remove('on'));
+  el.classList.add('on'); siteMode = el.dataset.src; page = 1; render();
+}
+
+document.getElementById('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
+
+async function runSearch() {
+  const q = document.getElementById('search-input').value.trim();
+  if (!q) return;
+
+  setState('loading');
+  allResults = []; filtered = []; page = 1;
+  document.getElementById('summary').classList.remove('show');
+  document.getElementById('results-hd').style.display = 'none';
+  document.getElementById('pagination').classList.remove('show');
+
+  const steps = ['step1','step2','step3'];
+  steps.forEach(s => document.getElementById(s).className = '');
+  document.getElementById('step1').className = 'active';
+  let si = 0;
+  const timer = setInterval(() => {
+    if (si < steps.length - 1) {
+      document.getElementById(steps[si]).className = 'done';
+      document.getElementById(steps[++si]).className = 'active';
+    }
+  }, 2200);
+
+  try {
+    const res = await fetch(`${API_URL}/search?q=${encodeURIComponent(q)}`);
+    clearInterval(timer);
+    steps.forEach(s => document.getElementById(s).className = 'done');
+    if (!res.ok) throw new Error();
+    allResults = await res.json();
+  } catch(e) {
+    clearInterval(timer);
+    setState('error'); return;
+  }
+
+  await new Promise(r => setTimeout(r, 200));
+  if (!allResults.length) { setState('notfound'); return; }
+
+  allResults = allResults.map(item => ({
+    ...item,
+    price: item.price ?? item.comp_price ?? item.our_price ?? null,
+    source: item.source || 'ОМА',
+  }));
+
+  setState('results');
+  updateSummary();
+  render();
+}
+
+function render() {
+  let items = [...allResults];
+
+  if (siteMode !== 'all') {
+    items = items.filter(i => {
+      const src = (i.source || '').toLowerCase();
+      const mode = siteMode.toLowerCase();
+      return src.includes(mode) || mode.includes(src.split(' ')[0].toLowerCase());
+    });
+  }
+
+  if (sortMode === 'cheap') {
+    items.sort((a, b) => (a.price || 9999999) - (b.price || 9999999));
+  } else if (sortMode === 'expensive') {
+    items.sort((a, b) => (b.price || 0) - (a.price || 0));
+  }
+
+  filtered = items;
+  renderPage();
+}
+
+function renderPage() {
+  const list = document.getElementById('results-list');
+  const siteEmptyEl = document.getElementById('site-empty');
+  list.innerHTML = '';
+  siteEmptyEl.classList.remove('show');
+
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (page > totalPages) page = 1;
+
+  if (total === 0 && siteMode !== 'all' && allResults.length > 0) {
+    document.getElementById('results-hd').style.display = 'none';
+    document.getElementById('pagination').classList.remove('show');
+    document.getElementById('site-empty-label').textContent = siteMode;
+    const srcColors = {
+      'ОМА': 'var(--gold-deep)', 'Mile': 'var(--blue)', 'Постройка': 'var(--green)',
+      'Мамонт': 'var(--purple)', 'Сделай Сам': 'var(--red)',
+      'Фишка Ремонта': '#B98900', 'ЕКТ': 'var(--orange)',
+      'Баумаркет': 'var(--cyan)', 'Склад на': 'var(--lime)', '7745.by': 'var(--purple)',
+      '21 век': '#D6336C'
+    };
+    const color = srcColors[siteMode] || 'var(--t3)';
+    siteEmptyEl.querySelector('svg').setAttribute('stroke', color);
+    document.getElementById('site-empty-label').style.color = color;
+    siteEmptyEl.classList.add('show');
+    return;
+  }
+
+  if (total > 0) {
+    document.getElementById('results-hd').style.display = 'flex';
+    document.getElementById('results-count').textContent = total + ' позиций';
+  } else {
+    document.getElementById('results-hd').style.display = 'none';
+  }
+
+  filtered.slice((page-1)*PAGE_SIZE, page*PAGE_SIZE).forEach(item => {
+    list.appendChild(buildCard(item));
+  });
+
+  const pag = document.getElementById('pagination');
+  if (totalPages > 1) {
+    pag.classList.add('show');
+    document.getElementById('pg-info').textContent = `${page} / ${totalPages}`;
+    document.getElementById('pg-prev').disabled = page <= 1;
+    document.getElementById('pg-next').disabled = page >= totalPages;
+  } else {
+    pag.classList.remove('show');
+  }
+}
+
+function changePage(d) {
+  page = Math.max(1, Math.min(Math.ceil(filtered.length/PAGE_SIZE), page+d));
+  renderPage();
+  document.getElementById('results-hd').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function buildCard(item) {
+  const src = item.source || 'ОМА';
+  const price = item.price;
+  const isFav = favorites.some(f => f.name === item.name && f.source === src);
+
+  const div = document.createElement('div');
+  div.className = 'card';
+  div.dataset.src = src;
+
+  const priceHTML = price != null
+    ? `<div class="pval">${price.toFixed(2)} р.</div>`
+    : `<div class="pval na">Цена не указана</div>`;
+
+  const linkUrl = item.url || '#';
+  const linkHTML = linkUrl && linkUrl !== '#'
+    ? `<a href="${esc(linkUrl)}" class="card-link-btn" target="_blank">
+        На сайт
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1 6h10M6 1l5 5-5 5"/></svg>
+       </a>`
+    : '';
+
+  div.innerHTML = `
+    <div class="card-src-bar">
+      <span class="src-dot"></span>
+      <span class="src-label">${esc(src)}</span>
+      ${linkUrl && linkUrl !== '#' ? `<a href="${esc(linkUrl)}" class="src-external" target="_blank">${getDomain(linkUrl)} <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 11 11 1M11 1H5M11 1v6"/></svg></a>` : ''}
+    </div>
+    <button class="fav-btn ${isFav ? 'active' : ''}" onclick="event.stopPropagation(); toggleFavorite(${JSON.stringify(item).replace(/"/g,'&quot;')}, this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    </button>
+    <div class="card-body">
+      <div class="card-icon">${getIcon(item.name)}</div>
+      <div style="flex:1;min-width:0">
+        <div class="card-name">${esc(item.name)}</div>
+        <div class="card-src-sub">${esc(src)}</div>
+      </div>
+    </div>
+    <div class="card-price-row">
+      <div class="price-badge">
+        <div class="plbl">Цена</div>
+        ${priceHTML}
+      </div>
+      ${linkHTML}
+    </div>`;
+
+  return div;
+}
+
+function getDomain(url) {
+  try { return new URL(url).hostname.replace('www.', ''); } catch(e) { return ''; }
+}
+
+function updateSummary() {
+  const withPrice = allResults.filter(i => i.price != null);
+  const sources = new Set(allResults.map(i => i.source)).size;
+  const minPrice = withPrice.length ? Math.min(...withPrice.map(i => i.price)) : null;
+
+  document.getElementById('sum-count').textContent = allResults.length;
+  document.getElementById('sum-sources').textContent = sources;
+  document.getElementById('sum-min').textContent = minPrice != null ? minPrice.toFixed(2) + ' р.' : '—';
+  document.getElementById('summary').classList.add('show');
+}
+
+function setState(s) {
+  document.getElementById('loading').className = 'loading-state' + (s==='loading' ? ' show' : '');
+  document.getElementById('state-empty').className = 'state-box' + (s==='empty' ? ' show' : '');
+  document.getElementById('state-notfound').className = 'state-box' + (s==='notfound' ? ' show' : '');
+  document.getElementById('state-error').className = 'state-box' + (s==='error' ? ' show' : '');
+  if (s !== 'results') {
+    document.getElementById('results-list').innerHTML = '';
+    document.getElementById('results-hd').style.display = 'none';
+    document.getElementById('pagination').classList.remove('show');
+  }
+}
+
+function getIcon(name) {
+  const n = (name||'').toLowerCase();
+  if (n.includes('клей')||n.includes('мастик')) return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>`;
+  if (n.includes('ванн')) return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12h16v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-4z"/><path d="M6 12V6a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v1"/></svg>`;
+  if (n.includes('грунт')) return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14M5 8a2 2 0 1 0-4 0v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 1 0-4 0M5 8V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg>`;
+  if (n.includes('краск')||n.includes('эмаль')) return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m2 22 1-1h3l9-9-3-3L3 18v3z"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l-3-3z"/></svg>`;
+  if (n.includes('шпатлев')||n.includes('шпакл')) return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>`;
+  if (n.includes('ламинат')||n.includes('паркет')) return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>`;
+  if (n.includes('труб')||n.includes('фитинг')) return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22V12M12 12C12 7 8 3 3 3M12 12c0-5 4-9 9-9"/></svg>`;
+  if (n.includes('цемент')) return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18M3 12h18M3 18h18"/></svg>`;
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`;
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function escAttr(jsonStr) {
+  return jsonStr.replace(/"/g, '&quot;');
+}
+
+// НОВОЕ: карточка "Проблемы" на вкладке "Объект" раньше учитывала только
+// системные алерты — могла честно писать "нет", даже если по факту
+// бюджет уже превышен или есть нерешённая проблема у мастера. Теперь
+// собирает краткую сводку по всем трём источникам разом.
+function cabProblemsSummary(o){
+  // ИЗМЕНЕНО: раньше пытались уместить всю разбивку ("бюджет · 1 техн.")
+  // в маленькую карточку сводки — переносилось некрасиво в две строки.
+  // Теперь карточка — просто короткий индикатор "Есть/Нет", а подробности
+  // (что именно, сколько) уже входят в разбор от ИИ по тапу на эту сводку.
+  const hasAny = o.problemsActive > 0 || o.budgetExceeded || o.unresolvedWorkerProblems > 0;
+  return hasAny ? 'Есть' : 'Нет';
+}
+
+// НОВОЕ: экранирование текста для вставки ВНУТРЬ onclick="..." как JS-строку
+// в одинарных кавычках. Раньше это делалось точечно через .replace(/'/g,"\\'")
+// в разных местах — недостаточно: реальный текст (например, длинное описание
+// проблемы от мастера) может содержать перенос строки, а он ломает JS-строку
+// именно в момент клика (файл при этом синтаксически валиден целиком, поэтому
+// заранее ошибку не видно — просто конкретная кнопка перестаёт работать).
+function escJs(s) {
+  return String(s||'')
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\r\n/g, '\\n')
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\n');
+}
+
+// URL-параметры от бота
+(function() {
+  const raw = new URLSearchParams(window.location.search).get('data');
+  if (!raw) return;
+  try {
+    const items = JSON.parse(decodeURIComponent(raw));
+    allResults = items.map(i => ({
+      name: i.name,
+      price: i.comp_price ?? i.our_price ?? i.price ?? null,
+      source: i.source || 'ОМА',
+      url: i.url || 'https://www.oma.by'
+    }));
+    if (allResults.length) { goTo('analyzer'); setState('results'); updateSummary(); render(); }
+  } catch(e) {}
+})();
+
+// ── МОДАЛЬНЫЕ ОКНА (добавлена ветка 'objects', остальное не изменено) ──
+function openModal(type) {
+  const overlay = document.getElementById('modal-overlay');
+  const title = document.getElementById('modal-title');
+  const body = document.getElementById('modal-body');
+  body.innerHTML = '';
+  overlay.classList.add('show');
+  const p = profile || {};
+  const favs = Array.isArray(favorites) ? favorites : [];
+
+  if (type === 'objects') {
+    title.textContent = 'Ваши объекты';
+    body.innerHTML = CLIENT_OBJECTS.length ? renderObjectPicker() : `
+      <div class="modal-empty">
+        <svg class="modal-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V9z"/></svg>
+        <h4>Объектов пока нет</h4>
+        <p>Как только менеджер подключит вас к объекту, он появится здесь и в кабинете.</p>
+      </div>`;
+  }
+  else if (type === 'profile') {
+    title.textContent = 'Ваш профиль';
+    body.innerHTML = `
+      <div class="form-group">
+        <label>Имя</label>
+        <input type="text" id="prof-name" class="form-input" value="${esc(p.name)}" placeholder="Иван Иванов">
+      </div>
+      <div class="form-group">
+        <label>Телефон (подтверждён через Telegram-бота)</label>
+        <input type="tel" id="prof-phone" class="form-input" value="${esc(p.phone) || 'Не подтверждён'}" disabled style="opacity:.65; cursor:not-allowed;">
+      </div>
+      <div class="form-group">
+        <label>Адрес объекта</label>
+        <input type="text" id="prof-address" class="form-input" value="${esc(p.address)}" placeholder="г. Минск, ул. Примерная, 5">
+      </div>
+      <button class="form-btn" onclick="saveProfile()">Сохранить</button>`;
+  }
+  else if (type === 'favorites') {
+    title.textContent = 'Избранное';
+    if (!favs.length) {
+      body.innerHTML = `
+        <div class="modal-empty">
+          <svg class="modal-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <h4>Пусто</h4>
+          <p>Нажмите на звёздочку на карточке, чтобы сохранить товар</p>
+        </div>`;
+    } else {
+      body.innerHTML = favs.map((item, idx) => {
+        const price = item.price != null ? `${item.price.toFixed(2)} р.` : 'Цена не указана';
+        const linkHTML = item.url && item.url !== '#'
+          ? `<a href="${esc(item.url)}" target="_blank" style="color:var(--blue);font-size:11px;text-decoration:none;display:flex;align-items:center;gap:3px;">На сайт <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 11 11 1M11 1H5M11 1v6"/></svg></a>`
+          : '';
+        return `<div class="modal-item">
+          <div class="modal-item-info">
+            <div class="modal-item-title">${esc(item.name)}</div>
+            <div class="modal-item-price">${price} · ${esc(item.source||'')}</div>
+            ${linkHTML}
+          </div>
+          <button class="modal-item-del" onclick="deleteFavorite(${idx})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>`;
+      }).join('');
+    }
+  }
+  else if (type === 'about') {
+    title.textContent = 'О сервисе';
+    body.innerHTML = `
+      <div class="about-box">
+        <p><b>SV House</b> — кабинет менеджера строительной компании. Здесь видно всё, что происходит на объектах, которые у вас в управлении.</p>
+        <h4>Разделы кабинета</h4>
+        <ul>
+          <li>Объект — сводка готовности, этапа и бюджета</li>
+          <li>Прогресс — статус по каждому этапу работ</li>
+          <li>Фото — фотоотчёты бригады за день</li>
+          <li>Задачи — что сейчас в работе</li>
+          <li>Проблемы — замечания и риски по срокам</li>
+          <li>Деньги — оплаты и закупки, ждущие согласования</li>
+        </ul>
+        <h4>Смета</h4>
+        <p>Отдельный раздел с постатейным расчётом по вашему объекту — открывается менеджером, когда смета согласована.</p>
+        <h4>Поиск цен</h4>
+        <p>Ещё один раздел кабинета: сравниваем стройматериалы сразу на 10 сайтах Беларуси и показываем самые выгодные предложения.</p>
+        <h4>Кто заполняет данные</h4>
+        <p>Прогресс и фото вносит бригадир, качество проверяет технадзор, платежи — бухгалтер. ИИ помогает считать сводки и проверять фото, но все решения по объекту принимает человек.</p>
+        <p style="margin-top:16px;color:var(--gold-deep);text-align:center;"><b>Строй спокойно с SV House!</b></p>
+      </div>`;
+  }
+}
+
+async function quickProblemMessage(alertId, presetText){
+  const o = getCurrentObject();
+  if (!o) return;
+  const tg = window.Telegram?.WebApp;
+  try {
+    const res = await fetch(`${API_URL}/api/v1/client/message/send`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        initData: tg?.initData || '',
+        project_id: o.id,
+        target_role: 'foreman',
+        text: presetText,
+        related_alert_id: alertId,
+      })
+    });
+    const data = await res.json();
+    showToast(data.status === 'ok' ? 'Сообщение отправлено бригадиру' : (data.message || 'Не удалось отправить'));
+  } catch (e) {
+    showToast('Ошибка соединения с сервером');
+  }
+}
+
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+
+function showToast(text) {
+  const t = document.getElementById('toast');
+  t.textContent = text; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function toggleFavorite(item, btnEl) {
+  const idx = favorites.findIndex(f => f.name === item.name && f.source === item.source);
+  if (idx >= 0) {
+    favorites.splice(idx, 1);
+    btnEl.classList.remove('active');
+    showToast('Удалено из избранного');
+  } else {
+    favorites.push(item);
+    btnEl.classList.add('active');
+    showToast('Добавлено в избранное ⭐');
+  }
+  localStorage.setItem('sv_favorites', JSON.stringify(favorites));
+}
+
+function deleteFavorite(index) {
+  favorites.splice(index, 1);
+  localStorage.setItem('sv_favorites', JSON.stringify(favorites));
+  openModal('favorites');
+  renderPage();
+  showToast('Удалено из избранного');
+}
+
+async function saveProfile() {
+  const name = document.getElementById('prof-name').value.trim();
+  const address = document.getElementById('prof-address').value.trim();
+  // Телефон больше не редактируется тут — он подтверждается только через
+  // "поделиться контактом" в боте, поэтому берём его из уже загруженного
+  // с сервера profile.phone, а не из формы.
+  const phone = profile.phone || '';
+
+  if (name.length < 2) { showToast('Введите имя!'); return; }
+
+  profile = {
+    name, phone, address,
+    tg_id: profile.tg_id || '',
+    tg_username: profile.tg_username || '',
+  };
+  localStorage.setItem('sv_profile', JSON.stringify(profile));
+  initProfileDisplay();
+  closeModal();
+  showToast('Профиль сохранён!');
+
+  if (profile.tg_id) {
+    try {
+      const res = await fetch(`${API_URL}/user/save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tg_id: profile.tg_id,
+          username: profile.tg_username || '',
+          name: profile.name,
+          phone: profile.phone,
+          address: profile.address || '',
+        }),
+      });
+      const data = await res.json();
+      if (data.status === 'ok') {
+        console.log('[Profile] Сохранено на сервере, action:', data.action);
+      }
+    } catch (e) {
+      console.warn('[Profile] Не удалось синхронизировать с сервером:', e);
+    }
+  }
+}
+
+/* =========================================================
+   НОВОЕ: ЛОГИКА КАБИНЕТА КЛИЕНТА
+   Мок-данные — в проде заменить на fetch(`${API_URL}/client/objects`)
+   Все имена функций уникальны (префикс cab/render*), ничего из
+   функций анализатора цен выше не переопределяется.
+   ========================================================= */
+/* Реальные объекты клиента — грузим с бэкенда через защищённый API.
+   Личность подтверждается через Telegram initData (см. loadClientObjects ниже). */
+let CLIENT_OBJECTS = [];
+/* Ожидаемая форма одного объекта:
+{
+  id, name, type, updated,
+  risk: { text, ok },
+  readiness, stage, budget, spent, tasksTotal, tasksDone, problemsActive,
+  pendingApproval: { title } | null,
+  progress: [{ name, pct, status }],           // status: done | progress | pending
+  weekPlan: [string],
+  photosCount, photosTags, photos: [{ tag }], photoComment,
+  tasks: [{ title, sub, status, hl }],          // status: done | progress
+  problems: [{ level, title, desc }],           // level: crit | med
+  financeRisk, financeStart, financePaid, financeLeft, financeByPhase: [{name, spent}],
+  pendingPurchase: { name, sub } | null,
+  controlEnabled, smetaEnabled,  // включаются менеджером в админке на объект
+  smeta: { total, items:[{ name, qty, price }] } | null,
+  smetaUploads: [{ id, name, status, uploadedAt }]
+}
+*/
+
+// TODO: заменить на реальный юзернейм вашего бота (без @)
+const BOT_USERNAME = 'sv_house_ai_bot';
+
+function showClientGate(){
+  document.getElementById('client-error-box').style.display = 'none';
+  const gate = document.getElementById('client-gate');
+  document.getElementById('client-gate-link').href = `https://t.me/${BOT_USERNAME}`;
+  gate.style.display = 'block';
+}
+
+async function loadClientObjects(payload){
+  try {
+    const res = await fetch(`${API_URL}/api/v1/client/dashboard`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (res.ok && data.status === 'ok') return { ok: true, projects: data.projects || [] };
+    return { ok: false, status: data.status || 'error', message: data.message || 'Доступ запрещён' };
+  } catch (e) {
+    return { ok: false, status: 'error', message: 'Не удалось связаться с сервером' };
+  }
+}
+
+// Показывает честное сообщение об ошибке (не dev-режим — это уже прод):
+// сюда попадают только реальные сбои сети/сервера или неожиданный "forbidden".
+function showClientError(message){
+  document.getElementById('client-gate').style.display = 'none';
+  const box = document.getElementById('client-error-box');
+  document.getElementById('client-error-message').textContent = message;
+  box.style.display = 'block';
+}
+
+let currentObjId = null;
+let currentSubtab = 'object';
+let currentTaskFilter = 'progress';
+let currentProblemsFilter = 'active';
+function setProblemsFilter(id){ currentProblemsFilter = id; renderCabinet(); }
+
+const TASK_FILTER_TABS = [
+  { id: 'done', label: 'Выполнено' },
+  { id: 'rework', label: 'Проблемные' },
+  { id: 'overdue', label: 'Просрочено' },
+  { id: 'progress', label: 'В работе' },
+  { id: 'pending', label: 'На очереди' },
+];
+
+function taskMatchesFilter(t, filterId){
+  const raw = t.rawStatus;
+  // Если бэкенд ещё не прислал rawStatus (старый кэш/старая версия API) —
+  // не теряем задачу молча, а честно кладём её в «В работе».
+  if (!raw) return filterId === 'progress';
+  if (filterId === 'done') return raw === 'done';
+  if (filterId === 'rework') return raw === 'rework';
+  if (filterId === 'overdue') return !!t.isOverdue;
+  if (filterId === 'pending') return raw === 'pending';
+  return raw === 'in_progress' || raw === 'ready_for_review';
+}
+
+function setTaskFilter(id){ currentTaskFilter = id; renderCabinet(); }
+
+function renderTaskList(tasks){
+  let filtered = tasks.filter(t => taskMatchesFilter(t, currentTaskFilter));
+  if (!filtered.length) {
+    const emptyLabel = TASK_FILTER_TABS.find(f => f.id === currentTaskFilter)?.label || '';
+    return `<div class="cab-empty" style="padding:32px 10px;">${ICON_TASK.replace('width="1.5"','width="1.5" style="color:var(--t3)"')}<h4>Нет задач в разделе «${esc(emptyLabel)}»</h4><p>Попробуйте открыть другую вкладку выше.</p></div>`;
+  }
+  // НОВОЕ: во вкладке "Выполнено" сортируем по порядку этапов (сначала
+  // самый ранний этап, потом следующий) — раньше шло как попало.
+  if (currentTaskFilter === 'done') {
+    filtered = [...filtered].sort((a, b) => (a.phaseSequence || 0) - (b.phaseSequence || 0));
+  }
+  return filtered.map((t, ti) => {
+    const assigneesLine = (t.assignees && t.assignees.length) ? `👷 ${esc(t.assignees.join(', '))}` : '';
+    const closedLine = t.closedBy ? `Принял: ${esc(t.closedBy)}` : '';
+    const dueLine = t.dueDate ? `Срок: ${esc(t.dueDate)}` : '';
+    const attribution = [assigneesLine, closedLine, dueLine].filter(Boolean).join(' · ');
+
+    const reportsHtml = (t.reports && t.reports.length) ? t.reports.map((r, ri) => `
+      <div class="task-report-row">
+        <div class="task-report-who">${esc(r.workerName || 'Мастер')}${t.reports.length > 1 ? ' · отчёт ' + (ri+1) : ''}</div>
+        ${r.workStarted ? `<div class="task-report-date">Начало: ${esc(r.workStarted)}</div>` : ''}
+        ${r.workFinished ? `<div class="task-report-date">Конец: ${esc(r.workFinished)}</div>` : ''}
+        <div class="task-report-date">Отчёт сдан: ${esc(r.submittedAt)}</div>
+      </div>`).join('') : '<div style="font-size:11.5px; color:var(--t3);">Отчётов пока нет.</div>';
+
+    const problemHtml = t.problemText ? `
+      <div class="task-problem-block">
+        <div class="task-problem-label">Проблема</div>
+        <div class="task-problem-text">${esc(t.problemText)}</div>
+        ${t.resolutionText ? `<div class="task-problem-label" style="color:var(--green); margin-top:8px;">Решение бригадира</div><div class="task-problem-text">${esc(t.resolutionText)}</div>` : '<div style="font-size:11px; color:var(--t3); margin-top:6px;">Пока без решения.</div>'}
+      </div>` : '';
+
+    return `
+    <div class="cab-task-card ${t.hl?'hl':''}" style="flex-direction:column; align-items:stretch;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; cursor:pointer;" onclick="toggleTaskDetail(${ti})">
+        <div class="cab-task-info">
+          <div class="cab-tname">${esc(t.title)}</div>
+          <div class="cab-tsub">${esc(t.sub)}</div>
+          ${attribution ? `<div class="cab-tsub" style="color:var(--t3); margin-top:3px;">${attribution}</div>` : ''}
+        </div>
+        <span class="cab-status-chip ${t.status}">${({pending:'На очереди', progress:'В работе', done:'Готово', rework:'На доработке'})[t.status] || 'В работе'}</span>
+      </div>
+      <div class="task-detail-arrow" onclick="toggleTaskDetail(${ti})">▾ Подробнее</div>
+      <div class="task-detail-body" id="task-detail-${ti}">
+        ${problemHtml}
+        <div class="task-report-title">История отчётов</div>
+        ${reportsHtml}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleTaskDetail(i){
+  document.getElementById(`task-detail-${i}`).classList.toggle('open');
+}
+
+function getObj(id){ return CLIENT_OBJECTS.find(o => o.id === id); }
+function getCurrentObject(){ return CLIENT_OBJECTS.find(o => o.id === currentObjId) || CLIENT_OBJECTS[0] || null; }
+
+function showPhoneNumber(phone, name){
+  const tg = window.Telegram?.WebApp;
+  if (tg && tg.showPopup) {
+    tg.showPopup({
+      title: name,
+      message: phone,
+      buttons: [
+        { id: 'copy', type: 'default', text: 'Скопировать номер' },
+        { type: 'close' }
+      ]
+    }, (buttonId) => {
+      if (buttonId === 'copy') {
+        navigator.clipboard?.writeText(phone).then(() => showToast('Номер скопирован'));
+      }
+    });
+  } else {
+    navigator.clipboard?.writeText(phone).then(() => showToast(`${phone} — скопировано`));
+  }
+}
+
+async function decideMgrInvoice(invoiceId, decision){
+  let reason = '';
+  if (decision === 'reject') {
+    reason = prompt('Причина отклонения:') || '';
+    if (!reason.trim()) return;
+  }
+  try {
+    const res = await fetch(`${API_URL}/api/v1/manager/invoice_decision`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', invoice_id: invoiceId, decision, reason })
+    });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      showToast(decision === 'approve' ? 'Счёт одобрен' : 'Счёт отклонён');
+      const result = await loadClientObjects({ initData: window.Telegram?.WebApp?.initData || '' });
+      if (result.ok) {
+        CLIENT_OBJECTS = result.projects;
+        renderCabinet();
+      }
+    } else {
+      showToast(data.message || 'Не удалось выполнить действие');
+    }
+  } catch (e) {
+    showToast('Ошибка соединения с сервером');
+  }
+}
+function fmtNum(n){ return n.toLocaleString('ru-RU'); }
+
+/* Единый шаблон пустого состояния — используется во всех разделах кабинета и в смете */
+function cabEmptyState(iconSvg, title, text){
+  return `
+    <div class="cab-empty">
+      ${iconSvg}
+      <h4>${esc(title)}</h4>
+      <p>${esc(text)}</p>
+    </div>`;
+}
+const ICON_HOUSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/></svg>`;
+const ICON_CHART = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>`;
+const ICON_PHOTO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>`;
+const ICON_TASK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`;
+const ICON_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.8"><path d="M5 13l4 4L19 7"/></svg>`;
+const ICON_MONEY = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 4M12 16h.01"/></svg>`;
+const ICON_SMETA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>`;
+
+function openCabPhotoLightbox(photoId){
+  const initData = window.Telegram?.WebApp?.initData || '';
+  document.getElementById('cab-photo-lightbox-img').src = `${API_URL}/api/v1/client/photo/${photoId}?initData=${encodeURIComponent(initData)}`;
+
+  const o = getCurrentObject();
+  const photo = o && o.photos ? o.photos.find(p => p.id === photoId) : null;
+  const detailsEl = document.getElementById('cab-photo-lightbox-details');
+
+  if (photo) {
+    detailsEl.innerHTML = `
+      <div class="photo-detail-row"><b>Задача:</b> ${esc(photo.taskTitle)}</div>
+      <div class="photo-detail-row"><b>Мастер:</b> ${esc(photo.workerName || '—')}</div>
+      <div class="photo-detail-row"><b>Дата:</b> ${esc(photo.date || '—')}</div>
+      <div class="photo-detail-row"><b>Что сделано:</b> ${esc((photo.reportText || 'Без описания').trim())}</div>
+      ${photo.hasProblem ? `<div class="photo-detail-problem">⚠️ Обозначена проблема: ${esc(photo.problemText || 'без подробностей')}</div>` : ''}
+    `;
+  } else {
+    detailsEl.innerHTML = '';
+  }
+
+  document.getElementById('cab-photo-lightbox').classList.add('show');
+}
+function closeCabPhotoLightbox(){
+  document.getElementById('cab-photo-lightbox').classList.remove('show');
+}
+
+/* ── Сообщения — раздельная история по получателю (бригадир/менеджер) ── */
+let currentMessageTarget = 'foreman';
+
+/* ── ИИ-ассистент — плавающая кнопка, доступна с любой вкладки. История
+   реально хранится на сервере (не localStorage) — ИИ видит прошлый
+   разговор по-настоящему, не только визуально на экране. ── */
+function formatAiTextClient(s){
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    // НОВОЕ: если ответ модели обрезался на середине (не хватило лимита
+    // токенов), может остаться "повисшая" одиночная ** без пары — её не
+    // с чем сравнить в регулярке выше, и она осталась бы видна как есть.
+    // Просто убираем любые оставшиеся звёздочки, а не показываем их клиенту.
+    .replace(/\*\*/g, '')
+    .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank">$1</a>');
+}
+
+function openFloatingAiChat(){
+  document.getElementById('floating-ai-modal').classList.add('show');
+  renderFloatingAiChat();
+}
+function closeFloatingAiChat(){
+  document.getElementById('floating-ai-modal').classList.remove('show');
+}
+
+function renderSmetaChat(){
+  const o = getCurrentObject();
+  const list = document.getElementById('smeta-chat-messages');
+  if (!list) return;
+  if (!o) return;
+
+  const history = o.smetaChatHistory || [];
+  list.innerHTML = history.length
+    ? history.map(m => {
+        const bodyText = m.role==='user' ? esc(m.text) : formatAiTextClient(m.text);
+        const fileBtn = m.fileUrl
+          ? `<a href="${m.fileUrl}" target="_blank" class="smeta-file-btn">
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
+               Скачать файл сметы
+             </a>`
+          : '';
+        return `<div class="cchat-bubble ${m.role==='user'?'me':'them'}">${bodyText}${fileBtn}</div>`;
+      }).join('')
+    : `<div class="cchat-empty">Прикрепите файл сметы (фото, PDF, Excel или Word) — ИИ разберёт её и подскажет, где можно сэкономить.</div>`;
+  list.scrollTop = list.scrollHeight;
+}
+
+let smetaStagedFiles = [];
+
+function stageSmetaFiles(fileList){
+  const incoming = Array.from(fileList || []);
+  smetaStagedFiles = [...smetaStagedFiles, ...incoming].slice(0, 10);
+  renderSmetaStagedFiles();
+}
+
+function removeSmetaStagedFile(idx){
+  smetaStagedFiles.splice(idx, 1);
+  renderSmetaStagedFiles();
+}
+
+function renderSmetaStagedFiles(){
+  const wrap = document.getElementById('smeta-staged-files');
+  if (!wrap) return;
+  if (!smetaStagedFiles.length) { wrap.innerHTML = ''; wrap.style.display = 'none'; return; }
+  wrap.style.display = 'flex';
+  wrap.innerHTML = smetaStagedFiles.map((f, i) => `
+    <div class="smeta-staged-chip">
+      <span>${esc(f.name)}</span>
+      <span class="smeta-staged-remove" onclick="removeSmetaStagedFile(${i})">✕</span>
+    </div>`).join('') + (smetaStagedFiles.length >= 10 ? '<div class="smeta-staged-limit">Максимум 10 файлов</div>' : '');
+}
+
+async function sendSmetaMessage(){
+  const input = document.getElementById('smeta-chat-input');
+  const text = input ? input.value.trim() : '';
+  const files = smetaStagedFiles;
+
+  // НОВОЕ: раньше файл и текст были двумя разными действиями — теперь
+  // можно прикрепить до 10 файлов И написать задание вместе с ними
+  // (например, "составь мне смету по этому проекту"), либо просто
+  // написать текст без файлов — как обычный уточняющий вопрос в чате.
+  if (!text && !files.length) return;
+
+  const o = getCurrentObject();
+  if (!o) return;
+
+  input.value = '';
+  smetaStagedFiles = [];
+  renderSmetaStagedFiles();
+
+  const displayText = files.length
+    ? (text ? `${text}\n📎 ${files.length} файл(ов)` : `📎 Загружено: ${files.length} файл(ов)`)
+    : text;
+
+  o.smetaChatHistory = o.smetaChatHistory || [];
+  o.smetaChatHistory.push({ role: 'user', text: displayText });
+  renderSmetaChat();
+
+  const list = document.getElementById('smeta-chat-messages');
+  if (list) {
+    list.insertAdjacentHTML('beforeend', `<div class="cchat-bubble pending" id="smeta-thinking"><span class="explain-dots"><span></span><span></span><span></span></span></div>`);
+    list.scrollTop = list.scrollHeight;
+  }
+
+  try {
+    let data;
+    if (files.length) {
+      const formData = new FormData();
+      formData.append('initData', window.Telegram?.WebApp?.initData || '');
+      formData.append('project_id', o.id);
+      if (text) formData.append('instruction', text);
+      files.forEach(f => formData.append('files', f));
+      const res = await fetch(`${API_URL}/api/v1/client/smeta_upload`, { method: 'POST', body: formData });
+      data = await res.json();
+    } else {
+      const res = await fetch(`${API_URL}/api/v1/client/smeta_message`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', project_id: o.id, question: text })
+      });
+      data = await res.json();
+    }
+    const answer = data.status === 'ok' ? data.answer : (data.message || 'Не удалось получить ответ.');
+    o.smetaChatHistory.push({ role: 'ai', text: answer, fileUrl: data.fileUrl || null });
+  } catch (e) {
+    o.smetaChatHistory.push({ role: 'ai', text: 'Не удалось связаться с сервером.' });
+  }
+  renderSmetaChat();
+}
+
+function renderFloatingAiChat(){
+  const o = getCurrentObject();
+  const list = document.getElementById('floating-ai-messages');
+  if (!list) return;
+  if (!o) {
+    list.innerHTML = `<div class="cchat-empty">Нет активного объекта.</div>`;
+    return;
+  }
+  const history = o.aiChatHistory || [];
+  list.innerHTML = history.length
+    ? history.map(m => `<div class="cchat-bubble ${m.role==='user'?'me':'them'}">${m.role==='user'?esc(m.text):formatAiTextClient(m.text)}</div>`).join('')
+    : `<div class="cchat-empty">Спросите что угодно — про объект, про строительные цены в интернете, или попросите таблицу расходов.</div>`;
+  list.scrollTop = list.scrollHeight;
+}
+
+async function sendFloatingAiMessage(){
+  const input = document.getElementById('floating-ai-input');
+  const question = input ? input.value.trim() : '';
+  if (!question) return;
+  input.value = '';
+
+  const o = getCurrentObject();
+  if (!o) return;
+
+  o.aiChatHistory = o.aiChatHistory || [];
+  o.aiChatHistory.push({ role: 'user', text: question });
+  renderFloatingAiChat();
+
+  const list = document.getElementById('floating-ai-messages');
+  if (list) {
+    list.insertAdjacentHTML('beforeend', `<div class="cchat-bubble pending" id="floating-ai-thinking"><span class="explain-dots"><span></span><span></span><span></span></span></div>`);
+    list.scrollTop = list.scrollHeight;
+  }
+
+  const tg = window.Telegram?.WebApp;
+  try {
+    const res = await fetch(`${API_URL}/api/v1/client/chat`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ initData: tg?.initData || '', project_id: o.id, question })
+    });
+    const data = await res.json();
+    const answer = data.status === 'ok' ? data.answer : (data.message || 'Не удалось получить ответ.');
+    o.aiChatHistory.push({ role: 'ai', text: answer });
+  } catch (e) {
+    o.aiChatHistory.push({ role: 'ai', text: 'Не удалось связаться с сервером.' });
+  }
+  renderFloatingAiChat();
+}
+
+/* ── Команда — карточки участников, разворот по тапу ── */
+/* ── Фотоотчёты — группировка Этап → Задача → Фото, раскрывающиеся разделы ── */
+function renderPhotosByPhaseAndTask(o){
+  const photos = o.photos || [];
+  if (!photos.length) {
+    return cabEmptyState(ICON_PHOTO, 'Фото пока нет', 'Фотоотчёты бригады будут появляться здесь после каждой загрузки.');
+  }
+
+  // Группируем: этап -> задача -> [фото]
+  const byPhase = {};
+  photos.forEach(p => {
+    const phaseKey = p.phaseName || 'Без этапа';
+    if (!byPhase[phaseKey]) byPhase[phaseKey] = {};
+    const taskKey = p.taskTitle || 'Без задачи';
+    if (!byPhase[phaseKey][taskKey]) byPhase[phaseKey][taskKey] = [];
+    byPhase[phaseKey][taskKey].push(p);
+  });
+
+  let phaseIdx = 0;
+  const phaseBlocks = Object.entries(byPhase).map(([phaseName, tasks]) => {
+    const pIdx = phaseIdx++;
+    const taskCount = Object.keys(tasks).length;
+    let taskIdx = 0;
+    const taskBlocks = Object.entries(tasks).map(([taskTitle, taskPhotos]) => {
+      const tIdx = taskIdx++;
+      const photoTiles = taskPhotos.map(p => `
+        <div class="cab-photo-tile" onclick="openCabPhotoLightbox(${p.id})">
+          <img src="${API_URL}/api/v1/client/photo/${p.id}?initData=${encodeURIComponent(window.Telegram?.WebApp?.initData || '')}" loading="lazy">
+        </div>`).join('');
+      return `
+        <div class="photo-task-block">
+          <div class="photo-task-head" onclick="event.stopPropagation(); togglePhotoTask(${pIdx}, ${tIdx})">
+            <span class="photo-task-title">${esc(taskTitle)}</span>
+            <span class="photo-task-count">${taskPhotos.length} фото</span>
+          </div>
+          <div class="cab-photo-grid photo-task-grid" id="photo-task-${pIdx}-${tIdx}">${photoTiles}</div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="photo-phase-block">
+        <div class="photo-phase-head" onclick="togglePhotoPhase(${pIdx})">
+          <span class="photo-phase-title">${esc(phaseName)}</span>
+          <span class="photo-phase-count">${taskCount} ${taskCount===1?'задача':'задач(и)'}</span>
+        </div>
+        <div class="photo-phase-body" id="photo-phase-${pIdx}">${taskBlocks}</div>
+      </div>`;
+  }).join('');
+
+  return `<div class="cab-photo-meta">Всего фото: <b>${photos.length}</b></div>${phaseBlocks}`;
+}
+
+function togglePhotoPhase(i){
+  const el = document.getElementById(`photo-phase-${i}`);
+  el.classList.toggle('open');
+}
+function togglePhotoTask(pIdx, tIdx){
+  const el = document.getElementById(`photo-task-${pIdx}-${tIdx}`);
+  el.classList.toggle('open');
+}
+
+function renderTeamPanel(){
+  const o = getCurrentObject();
+  const panel = document.getElementById('cab-panel-team');
+  if (!panel) return;
+  if (!o) {
+    panel.innerHTML = cabEmptyState(ICON_CHECK, 'Нет активного объекта', 'Команда объекта появится здесь после подключения.');
+    return;
+  }
+
+  const team = o.team || [];
+  if (!team.length) {
+    panel.innerHTML = cabEmptyState(ICON_CHECK, 'Пока никого нет', 'Участники команды появятся здесь по мере назначения на объект.');
+    return;
+  }
+
+  panel.innerHTML = team.map((m, i) => {
+    const initial = (m.name || '?').trim()[0]?.toUpperCase() || '?';
+    const avatar = m.photoId
+      ? `<img class="team-card-avatar" src="${API_URL}/api/v1/client/team_photo/${m.photoId}?initData=${encodeURIComponent(window.Telegram?.WebApp?.initData || '')}">`
+      : `<div class="team-card-avatar-placeholder">${initial}</div>`;
+    const details = [
+      m.experienceYears != null ? `<div><b>Опыт:</b> ${m.experienceYears} лет</div>` : '',
+      m.education ? `<div><b>Образование:</b> ${esc(m.education)}</div>` : '',
+      (m.assignedTasks && m.assignedTasks.length) ? `<div><b>Задачи на объекте:</b> ${esc(m.assignedTasks.join(', '))}</div>` : '',
+    ].filter(Boolean).join('');
+
+    return `
+      <div class="team-card" id="team-card-${i}" onclick="toggleTeamCard(${i})">
+        <div class="team-card-head">
+          ${avatar}
+          <div>
+            <div class="team-card-name">${esc(m.name)}</div>
+            <div class="team-card-role">${esc(m.role)}</div>
+          </div>
+          ${m.skillClass ? `<span class="team-card-skill">${esc(m.skillClass)}</span>` : ''}
+        </div>
+        <div class="team-card-details">
+          ${details || 'Подробности пока не заполнены.'}
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button class="team-card-btn" onclick="event.stopPropagation(); openTeamMessage(${m.userId}, '${esc(m.name).replace(/'/g,"\\'")}')">Сообщение${m.unreadMessages > 0 ? ` (${m.unreadMessages})` : ''}</button>
+            ${m.phone ? `<button class="team-card-btn" onclick="event.stopPropagation(); showPhoneNumber('${esc(m.phone)}', '${esc(m.name).replace(/'/g,"\\'")}')">Позвонить</button>` : ''}
+          </div>
+        </div>
+      </div>`;
+  }).join('') + renderClientMessagesHistory(o);
+}
+
+function renderClientMessagesHistory(o){
+  const messages = o.messages || [];
+  if (!messages.length) return '';
+
+  return `
+    <div class="cab-messages-history-title">Ваши сообщения</div>
+    ${messages.map(m => `
+      <div class="cab-message-card">
+        <div class="cab-message-you">${esc(m.text)}</div>
+        <div class="cab-message-meta">${esc(m.createdAt)}</div>
+        ${m.replyText
+          ? `<div class="cab-message-reply"><div class="cab-message-reply-label">Ответ</div>${esc(m.replyText)}</div>`
+          : `<div class="cab-message-pending">Ожидает ответа</div>`}
+      </div>`).join('')}
+  `;
+}
+
+function scrollToBudgetDetail(){
+  const el = document.getElementById('budget-detail-anchor');
+  if (el) el.scrollIntoView({behavior:'smooth'});
+}
+
+function openExpenseDocs(id, name, photoUrl, documents){
+  const items = [];
+  if (photoUrl) items.push({label:'Чек', url:photoUrl});
+  (documents||[]).forEach(d => items.push({label:d.docType, url:d.url}));
+
+  document.getElementById('expense-docs-title').textContent = name;
+  document.getElementById('expense-docs-body').innerHTML = items.length
+    ? items.map(it => `<a href="${it.url}" target="_blank" class="expense-doc-item"><img src="${it.url}" onerror="this.style.display='none'"><span>${esc(it.label)}</span></a>`).join('')
+    : '<div class="cchat-empty">Документов по этой закупке пока нет.</div>';
+  document.getElementById('expense-docs-modal').classList.add('show');
+}
+function closeExpenseDocsModal(){
+  document.getElementById('expense-docs-modal').classList.remove('show');
+}
+
+function toggleBudgetPhase(i){
+  document.getElementById(`budget-phase-${i}`).classList.toggle('open');
+}
+function toggleBudgetTask(phIdx, tIdx){
+  document.getElementById(`budget-task-${phIdx}-${tIdx}`).classList.toggle('open');
+}
+
+function toggleReadinessDetail(){
+  document.getElementById('cab-readiness-detail').classList.toggle('open');
+}
+
+function togglePhaseTasks(i){
+  document.getElementById(`phase-tasks-${i}`).classList.toggle('open');
+}
+
+let staffChatCurrentId = null;
+let staffChatCurrentName = null;
+
+// НОВОЕ: настоящее окно переписки, вместо разового prompt(). Открывается
+// одинаково из "Готовности" (кнопка "Связаться") и из "Команды" (кнопка
+// "Сообщение") — это ОДИН и тот же тред, определяется парой
+// (объект, сотрудник), не важно, откуда его открыли.
+async function openTeamMessage(userId, name){
+  const o = getCurrentObject();
+  if (!o) return;
+
+  staffChatCurrentId = userId;
+  staffChatCurrentName = name;
+  document.getElementById('staff-chat-title').textContent = name;
+  document.getElementById('staff-chat-messages').innerHTML = '<div class="cchat-empty">Загрузка...</div>';
+  document.getElementById('staff-chat-modal').classList.add('show');
+
+  try {
+    const res = await fetch(`${API_URL}/api/v1/client/staff_chat_history?project_id=${o.id}&staff_id=${userId}&initData=${encodeURIComponent(window.Telegram?.WebApp?.initData || '')}`);
+    const data = await res.json();
+    if (data.status === 'ok') {
+      renderStaffChatMessages(data.messages);
+    } else {
+      document.getElementById('staff-chat-messages').innerHTML = `<div class="cchat-empty">${esc(data.message || 'Не удалось загрузить переписку')}</div>`;
+    }
+  } catch (e) {
+    document.getElementById('staff-chat-messages').innerHTML = '<div class="cchat-empty">Ошибка соединения с сервером</div>';
+  }
+}
+
+function renderStaffChatMessages(messages){
+  const list = document.getElementById('staff-chat-messages');
+  list.innerHTML = messages.length
+    ? messages.map(m => `<div class="cchat-bubble ${m.fromMe ? 'me' : 'them'}">${esc(m.text)}<div class="staff-chat-time">${esc(m.createdAt)}</div></div>`).join('')
+    : '<div class="cchat-empty">Сообщений пока нет — напишите первым.</div>';
+  list.scrollTop = list.scrollHeight;
+}
+
+function closeStaffChatModal(){
+  document.getElementById('staff-chat-modal').classList.remove('show');
+  staffChatCurrentId = null;
+}
+
+async function sendStaffChatMessage(){
+  const input = document.getElementById('staff-chat-input');
+  const text = input.value.trim();
+  if (!text || !staffChatCurrentId) return;
+  input.value = '';
+
+  const o = getCurrentObject();
+  if (!o) return;
+
+  const list = document.getElementById('staff-chat-messages');
+  const emptyEl = list.querySelector('.cchat-empty');
+  if (emptyEl) list.innerHTML = '';
+  list.insertAdjacentHTML('beforeend', `<div class="cchat-bubble me">${esc(text)}<div class="staff-chat-time">отправка...</div></div>`);
+  list.scrollTop = list.scrollHeight;
+
+  try {
+    const res = await fetch(`${API_URL}/api/v1/client/staff_chat_send`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', project_id: o.id, staff_id: staffChatCurrentId, text })
+    });
+    const data = await res.json();
+    if (data.status !== 'ok') {
+      showToast(data.message || 'Не удалось отправить сообщение');
+    }
+  } catch (e) {
+    showToast('Ошибка соединения с сервером');
+  }
+}
+
+function toggleTeamCard(i){
+  document.getElementById(`team-card-${i}`).classList.toggle('open');
+}
+
+/* ── Тап-пояснение от ИИ — переиспользует чат клиента, но показывает
+   ответ прямо на месте, не открывая вкладку "ИИ чат" ── */
+async function explainWithAi(elId, question){
+  const el = document.getElementById(elId);
+  if (el.classList.contains('show')) { el.classList.remove('show'); return; }
+
+  el.classList.add('show', 'loading');
+  el.innerHTML = `<span class="explain-dots"><span></span><span></span><span></span></span>`;
+
+  const o = getCurrentObject();
+  if (!o) { el.textContent = 'Нет активного объекта.'; el.classList.remove('loading'); return; }
+
+  try {
+    const res = await fetch(`${API_URL}/api/v1/client/chat`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || '', project_id: o.id, question })
+    });
+    const data = await res.json();
+    el.innerHTML = data.status === 'ok' ? formatAiTextClient(data.answer) : esc(data.message || 'Не удалось получить пояснение.');
+  } catch (e) {
+    el.textContent = 'Ошибка соединения с сервером.';
+  }
+  el.classList.remove('loading');
+}
+
+function renderCabSwitch(o){
+  document.getElementById('cab-switch-name').textContent = o ? 'Объект «' + o.name + '»' : 'Объекты не подключены';
+  document.getElementById('cab-switch-sub').textContent = o ? (o.address + ' · обновлено ' + o.updated) : 'Обратитесь к менеджеру для подключения';
+}
+
+const CAB_SUBTABS = [
+  { id:'object', label:'Объект' },
+  { id:'smeta', label:'Смета' },
+  { id:'progress', label:'Этапы' },
+  { id:'photos', label:'Фотоотчёты' },
+  { id:'tasks', label:'Задачи' },
+  { id:'problems', label:'Проблемы' },
+  { id:'money', label:'Бюджет' },
+  { id:'team', label:'Команда' },
+];
+
+function renderCabSubtabs(){
+  const o = getCurrentObject();
+  // НОВОЕ: "Смета" видна только если у ТЕКУЩЕГО объекта реально включена
+  // услуга (smetaEnabled) — так же, как уже работает в боте.
+  const tabs = CAB_SUBTABS.filter(t => t.id !== 'smeta' || (o && o.smetaEnabled));
+  document.getElementById('cab-subtabs').innerHTML = tabs.map(t =>
+    `<div class="cab-subtab ${t.id===currentSubtab?'on':''}" onclick="setCabSubtab('${t.id}')">${t.label}</div>`
+  ).join('');
+  if (!tabs.find(t => t.id === currentSubtab)) currentSubtab = 'object';
+}
+
+function setCabSubtab(id, taskFilter){ currentSubtab = id; if (taskFilter) currentTaskFilter = taskFilter; renderCabinet(); }
+
+function renderCabinet(){
+  const o = getCurrentObject();
+  renderCabSwitch(o);
+  renderCabSubtabs();
+
+  // НОВОЕ: подсказка про ИИ-ассистента показывается только там, где
+  // реально есть функция пояснений по тапу — не на "Деньги"/"Команда"/
+  // "Фотоотчёты" (там либо нет ИИ вообще, либо разворот показывает
+  // настоящие данные, а не анализ ИИ) и не на "Сообщения"/"ИИ чат" (там
+  // и так понятно, что это про общение).
+  const AI_HINT_TABS = ['object', 'progress', 'problems'];
+  const hintBanner = document.getElementById('ai-hint-banner');
+  if (hintBanner) hintBanner.style.display = AI_HINT_TABS.includes(currentSubtab) ? '' : 'none';
+
+  document.querySelectorAll('.cab-panel').forEach(p => p.classList.remove('active'));
+  const panel = document.getElementById('cab-panel-' + currentSubtab);
+  if (panel) panel.classList.add('active');
+
+  // ── Объект ──
+  document.getElementById('cab-panel-object').innerHTML = !o ? cabEmptyState(ICON_HOUSE,
+    'Объекты пока не подключены',
+    'Как только менеджер привяжет вас к объекту, здесь появится сводка: готовность, текущий этап, бюджет и задачи.'
+  ) : `
+    ${o.avatarUrl ? `<div class="cab-avatar-wrap"><img src="${o.avatarUrl}" class="cab-avatar-img"></div>` : `<div class="cab-avatar-wrap cab-avatar-placeholder">${ICON_HOUSE}</div>`}
+    <div class="cab-risk-row">
+      <div class="cab-title"><h2>${esc(o.name)}</h2><p>${esc(o.address)} · обновлено ${esc(o.updated)}</p></div>
+      <div class="cab-risk-badge ${o.risk.ok?'ok':''}">${esc(o.risk.text)}</div>
+    </div>
+    <div class="cab-readiness-block">
+      <div onclick="toggleReadinessDetail()">
+        <div class="cab-readiness-top">
+          <span>Готовность объекта</span>
+          <span class="cab-readiness-pct">${o.readiness}%</span>
+        </div>
+        <div class="cab-readiness-track"><div class="cab-readiness-fill" style="width:${o.readiness}%"></div></div>
+        ${(o.overdueTasks && o.overdueTasks.length) || (o.expiredContractPeople && o.expiredContractPeople.length) ? `
+          <div class="cab-readiness-warning">Есть невыполненная в срок работа — нажмите для подробностей</div>
+        ` : ''}
+      </div>
+      <div class="cab-readiness-more-btn" onclick="event.stopPropagation(); explainWithAi('explain-object', 'Проанализируй подробно весь объект целиком — готовность ${o.readiness}%, текущий этап ${escJs(o.stage)}, бюджет ${o.financeStart||o.budget} BYN и расходы ${o.financePaid||o.spent} BYN' + (${o.budgetExceeded} ? ', бюджет ПРЕВЫШЕН на ${o.overspendAmount} BYN — обязательно это отметь' : '') + ', задачи по всем этапам, реальные отчёты мастеров. Есть нерешённых технических проблем: ${o.unresolvedWorkerProblems||0} — если больше 0, обязательно перечисли их.' + (${(o.overdueTasks||[]).length} ? ' ВАЖНО: есть задачи с просрочкой или подходящим к концу сроком (${(o.overdueTasks||[]).length} шт.) — это ТОЖЕ проблема, обязательно перечисли их и не говори «проблем нет», если по факту сроки не соблюдаются.' : '') + ' Также упомяни, были ли какие-то рабочие проблемы вообще (даже если сейчас уже решены) — не просто скажи, что проблем нет, если по факту что-то случалось по ходу работы.')">Подробнее (ИИ)</div>
+      <div class="explain-popup" id="explain-object"></div>
+    </div>
+    <div class="cab-readiness-detail" id="cab-readiness-detail">
+      ${(o.overdueTasks && o.overdueTasks.length) ? `
+        <div class="cab-readiness-detail-title">Просрочены / срок подходит к концу</div>
+        ${o.overdueTasks.map(t => `
+          <div class="cab-readiness-detail-row" style="flex-direction:column; align-items:stretch; gap:4px;">
+            <div style="display:flex; justify-content:space-between; gap:8px;">
+              <span>${esc(t.title)}${t.assignees && t.assignees.length ? ' — ' + esc(t.assignees.join(', ')) : ''}</span>
+              <span class="cab-readiness-detail-days">${t.approaching ? 'срок через ' + t.daysOverdue + ' дн.' : 'просрочка ' + t.daysOverdue + ' дн.'}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              ${t.foreman ? `<span style="font-size:11px; color:var(--t3);">Бригадир: ${esc(t.foreman.name)}</span>` : '<span></span>'}
+              <div style="display:flex; gap:6px;">
+                ${t.foreman ? `<span class="cab-tag-btn" style="padding:5px 10px; font-size:11px;" onclick="event.stopPropagation(); openTeamMessage(${t.foreman.userId}, '${esc(t.foreman.name).replace(/'/g,"\\'")}')">Связаться</span>` : ''}
+                <span class="cab-tag-btn" style="padding:5px 10px; font-size:11px;" onclick="event.stopPropagation(); setCabSubtab('tasks', 'overdue')">Подробнее</span>
+              </div>
+            </div>
+          </div>`).join('')}
+      ` : ''}
+      ${(o.expiredContractPeople && o.expiredContractPeople.length) ? `
+        <div class="cab-readiness-detail-title" style="margin-top:10px;">Истёк срок договора, есть незакрытые задачи</div>
+        ${o.expiredContractPeople.map(p => `
+          <div class="cab-readiness-detail-row">
+            <span>${esc(p.name)}</span>
+            <span class="cab-readiness-detail-days">договор до ${esc(p.contractEndDate)}</span>
+          </div>`).join('')}
+      ` : ''}
+      ${(!o.overdueTasks || !o.overdueTasks.length) && (!o.expiredContractPeople || !o.expiredContractPeople.length) ? '<div style="font-size:12px; color:var(--t3);">Все задачи выполняются в срок.</div>' : ''}
+    </div>
+    <div class="cab-stat-grid" style="cursor:pointer;" onclick="explainWithAi('explain-stats', 'Проанализируй подробно весь объект целиком — готовность ${o.readiness}%, текущий этап ${escJs(o.stage)}, бюджет ${o.financeStart||o.budget} BYN и расходы ${o.financePaid||o.spent} BYN' + (${o.budgetExceeded} ? ', бюджет ПРЕВЫШЕН на ${o.overspendAmount} BYN — обязательно это отметь' : '') + (${o.projectedShortfall} ? ', по текущему темпу расходов относительно готовности прогнозируемая итоговая стоимость ~${o.projectedTotalCost} BYN, это может превысить бюджет примерно на ${o.projectedShortfall} BYN — обязательно объясни вероятную причину (например: смета устарела и цены выросли, на объекте были проблемы, работы оказались сложнее ожидаемого) и явно пометь как предположение, не гарантированный факт' : '') + ', задачи по всем этапам, реальные отчёты мастеров. Есть нерешённых технических проблем: ${o.unresolvedWorkerProblems||0} — если больше 0, обязательно перечисли их.' + (${(o.overdueTasks||[]).length} ? ' ВАЖНО: есть задачи с просрочкой или подходящим к концу сроком (${(o.overdueTasks||[]).length} шт.) — это ТОЖЕ проблема, обязательно перечисли их и не говори «проблем нет», если по факту сроки не соблюдаются.' : '') + ' Также упомяни, были ли какие-то рабочие проблемы вообще (даже если сейчас уже решены) — не просто скажи, что проблем нет, если по факту что-то случалось по ходу работы.')">
+      <div class="cab-stat-card"><div class="cab-lbl">Текущий этап</div><div class="cab-val" style="font-size:15px">${esc(o.stage)}</div><div class="cab-stat-goto" onclick="event.stopPropagation(); setCabSubtab('photos')">Подробнее →</div></div>
+      <div class="cab-stat-card"><div class="cab-lbl">Бюджет</div><div class="cab-val">${fmtNum(o.budget)} BYN</div><div class="cab-stat-goto" onclick="event.stopPropagation(); setCabSubtab('money')">Подробнее →</div></div>
+      <div class="cab-stat-card"><div class="cab-lbl">Потрачено</div><div class="cab-val">${fmtNum(o.spent)} BYN</div><div class="cab-stat-goto" onclick="event.stopPropagation(); setCabSubtab('money')">Подробнее →</div></div>
+      <div class="cab-stat-card"><div class="cab-lbl">Задачи</div><div class="cab-val">${o.tasksDone} из ${o.tasksTotal}</div><div class="cab-stat-goto" onclick="event.stopPropagation(); setCabSubtab('tasks')">Подробнее →</div></div>
+      <div class="cab-stat-card"><div class="cab-lbl">Проблемы</div><div class="cab-val ${(o.problemsActive>0||o.budgetExceeded||o.unresolvedWorkerProblems>0)?'red':'green'}">${cabProblemsSummary(o)}</div><div class="cab-stat-goto" onclick="event.stopPropagation(); setCabSubtab('problems')">Подробнее →</div></div>
+    </div>
+    <div class="explain-popup" id="explain-stats"></div>
+    ${o.pendingApproval ? `
+      <div class="cab-alert-box">
+        <div class="cab-alabel">На согласовании</div>
+        <p>1 закупка ждёт вашего решения — ${esc(o.pendingApproval.title)}</p>
+        <div class="cab-alert-actions">
+          <button class="cab-mini-btn primary" onclick="approvePurchase()">Согласовать</button>
+          <button class="cab-mini-btn ghost" onclick="setCabSubtab('money')">Подробнее</button>
+        </div>
+      </div>` : ''}
+  `;
+
+  // ── Прогресс ──
+  document.getElementById('cab-panel-progress').innerHTML = !o ? cabEmptyState(ICON_CHART,
+    'Прогресс пока не заведён',
+    'Этапы работ и их статус появятся здесь, когда бригадир начнёт отмечать прогресс по объекту.'
+  ) : `
+    <div class="cab-prog-total" style="cursor:pointer;" onclick="explainWithAi('explain-readiness', 'Объясни подробно, из чего складывается текущая общая готовность объекта ${o.readiness}% и на каком этапе мы сейчас находимся')">Прогресс по этапам · <b>Общая готовность — ${o.readiness}%</b></div>
+    <div class="explain-popup" id="explain-readiness"></div>
+    ${o.progress.map((p, pi) => `
+      <div class="cab-prog-item" style="flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:11px; width:100%; cursor:pointer;" onclick="togglePhaseTasks(${pi})">
+          <span class="cab-prog-dot ${p.status}"></span>
+          <span class="cab-prog-name">${esc(p.name)}</span>
+          <span class="cab-prog-pct ${p.status}">${p.status==='pending' ? 'ожидает' : (p.status==='awaiting_review' ? '100% · на проверке' : p.pct+'%')}</span>
+        </div>
+        ${p.status === 'done' && p.approvedBy ? `<div style="width:100%; font-size:11px; color:var(--t3); padding-left:20px;">Утвердил технадзор: ${esc(p.approvedBy)}</div>` : ''}
+        <div class="phase-tasks-list" id="phase-tasks-${pi}">
+          ${(p.tasks && p.tasks.length) ? p.tasks.map((t, ti) => `
+            <div class="phase-task-row" onclick="event.stopPropagation(); explainWithAi('explain-task-${pi}-${ti}', 'Объясни подробно, что происходит с задачей «${escJs(t.title)}» на этапе «${escJs(p.name)}» — сейчас её готовность ${t.progressPct}%, статус «${escJs(t.status)}»')">
+              <div class="phase-task-row-top">
+                <span class="phase-task-title">${esc(t.title)}</span>
+                <span class="phase-task-pct">${t.progressPct}%</span>
+              </div>
+              <div class="phase-task-bar-track"><div class="phase-task-bar-fill" style="width:${t.progressPct}%"></div></div>
+              <div class="explain-popup" id="explain-task-${pi}-${ti}"></div>
+            </div>`).join('') : '<div class="phase-tasks-empty">Задачи ещё не назначены</div>'}
+        </div>
+      </div>`).join('')}
+  `;
+
+  // ── Фото ──
+  document.getElementById('cab-panel-photos').innerHTML = !o ? cabEmptyState(ICON_PHOTO,
+    'Фото пока нет',
+    'Фотоотчёты бригады будут появляться здесь после каждой загрузки — с тегами по видам работ.'
+  ) : renderPhotosByPhaseAndTask(o);
+
+  // ── Задачи ──
+  document.getElementById('cab-panel-tasks').innerHTML = !o ? cabEmptyState(ICON_TASK,
+    'Задач пока нет',
+    'Список задач по вашему объекту появится здесь, как только прораб назначит первые работы бригаде.'
+  ) : `
+    <div class="cab-task-filters">
+      ${TASK_FILTER_TABS.map(f => `<div class="cab-tpill ${currentTaskFilter===f.id?'on':''}" onclick="setTaskFilter('${f.id}')">${f.label}</div>`).join('')}
+    </div>
+    ${renderTaskList(o.tasks)}
+    <div class="cab-task-hint">Статус «выполнено» ставит только бригадир — рабочий может лишь отметить «готово к проверке».</div>
+  `;
+
+  // ── Проблемы (активные + недавно решённые, с явным статусом) ──
+  document.getElementById('cab-panel-problems').innerHTML = (!o) ? cabEmptyState(ICON_CHECK,
+    'Проблем нет',
+    'Здесь появятся замечания и риски по срокам, если технадзор или бригадир их зафиксируют.'
+  ) : (o.problems.length ? `
+    <div class="problems-subtabs">
+      <div class="problems-subtab ${currentProblemsFilter==='active'?'on':''}" onclick="setProblemsFilter('active')">Актуальные (${o.problems.filter(p=>p.status==='active').length})</div>
+      <div class="problems-subtab ${currentProblemsFilter==='resolved'?'on':''}" onclick="setProblemsFilter('resolved')">Решённые (${o.problems.filter(p=>p.status==='resolved').length})</div>
+    </div>
+    ${o.problems.filter(p => p.status === currentProblemsFilter).map((p, pi) => `
+      <div class="cab-prob-card ${p.level}">
+        <div class="cab-prob-top" style="cursor:pointer;" onclick="explainWithAi('explain-prob-${pi}', 'Объясни подробно суть этой проблемы на объекте: «${escJs(p.title)}» — ${escJs(p.problemText)}. Что это значит для меня и что обычно делают в такой ситуации')">
+          <div class="cab-prob-title">${esc(p.title)}</div>
+          <span class="cab-plevel ${p.status==='resolved' ? 'done' : p.level}">${p.status==='resolved' ? 'Решено' : (p.level==='crit'?'Критично':'Средняя')}</span>
+        </div>
+        <div class="cab-prob-section">
+          <div class="cab-prob-section-label">Проблема</div>
+          <div class="cab-prob-desc">${esc(p.problemText)}</div>
+        </div>
+        ${p.resolutionText ? `
+          <div class="cab-prob-section resolution">
+            <div class="cab-prob-section-label">Решение${p.resolvedBy ? ' (' + esc(p.resolvedBy) + ')' : ''}</div>
+            <div class="cab-prob-desc">${esc(p.resolutionText)}</div>
+          </div>
+        ` : ''}
+        <div class="explain-popup" id="explain-prob-${pi}"></div>
+        ${p.actionTab ? `
+          <div class="budget-expense-explain-btn" onclick="event.stopPropagation(); setCabSubtab('${p.actionTab}'${p.actionFilter ? `, '${p.actionFilter}'` : ''})">Перейти в раздел →</div>
+        ` : ''}
+        ${(p.status === 'active' && p.source === 'alert') ? `
+        <div class="cab-prob-actions">
+          <button class="cab-tag-btn" onclick="event.stopPropagation(); showToast('Принято к сведению')">Принял к сведению</button>
+          <button class="cab-tag-btn" onclick="event.stopPropagation(); quickProblemMessage(${p.id}, 'Прошу перезвонить по этой проблеме')">Нужен звонок</button>
+          <button class="cab-tag-btn" onclick="event.stopPropagation(); quickProblemMessage(${p.id}, 'Не согласен с текущим статусом этой проблемы, прошу прокомментировать')">Не согласен</button>
+        </div>` : ''}
+      </div>`).join('')}
+    <div class="cab-prob-footnote">Закрыть проблему может только бригадир или технадзор. Вам доступно: «Принял к сведению», «Нужен звонок», «Не согласен».</div>
+  ` : cabEmptyState(ICON_CHECK,
+    'Проблем нет',
+    'На объекте сейчас всё идёт по плану, активных замечаний не зафиксировано.'
+  ));
+
+  // ── Деньги ──
+  document.getElementById('cab-panel-money').innerHTML = !o ? cabEmptyState(ICON_MONEY,
+    'Бюджет пока не открыт',
+    'Смета на старте, оплаты и остаток по плану появятся здесь, когда бухгалтер откроет бюджет объекта.'
+  ) : `
+    <div class="cab-fin-meta">Бюджет объекта · <b class="risk">Риск перерасхода — ${esc(o.financeRisk)}</b></div>
+    <div class="cab-budget-bar-wrap">
+      <div class="cab-budget-bar-track">
+        <div class="cab-budget-bar-fill ${o.budgetExceeded ? 'over' : ''}" style="width:${Math.min(100, (o.financePaid / o.financeStart * 100) || 0)}%"></div>
+      </div>
+      <div class="cab-budget-bar-label ${o.budgetExceeded ? 'over' : ''}">Потрачено ${fmtNum(o.financePaid)} из ${fmtNum(o.financeStart)} BYN (${Math.round((o.financePaid / o.financeStart * 100) || 0)}%)</div>
+      ${o.budgetExceeded ? `<div class="cab-budget-overspend-note">Превышение бюджета на ${fmtNum(o.overspendAmount)} BYN</div>` : ''}
+    </div>
+    ${o.projectedShortfall ? `
+      <div class="cab-budget-projection-note">
+        <b>Возможно, бюджета не хватит.</b> Судя по темпу расходов относительно реальной готовности объекта, при таком же темпе весь проект обойдётся примерно в ${fmtNum(o.projectedTotalCost)} BYN — это на ${fmtNum(o.projectedShortfall)} BYN больше исходного бюджета. Это ориентир по текущим цифрам, не гарантированный факт.
+        <div class="budget-expense-explain-btn" onclick="explainWithAi('explain-budget-shortfall', 'Бюджет объекта ${o.financeStart||o.budget} BYN, потрачено ${o.financePaid||o.spent} BYN, готовность ${o.readiness}%. По текущему темпу расходов относительно готовности прогнозируемая итоговая стоимость ~${o.projectedTotalCost} BYN — это может превысить бюджет примерно на ${o.projectedShortfall} BYN. Разбери подробно вероятные причины (например: смета устарела и цены выросли за время стройки, были непредвиденные проблемы на объекте, работы оказались сложнее и дороже ожидаемого, докупались непредусмотренные материалы) — и явно пометь всё как предположение ИИ по цифрам, а не гарантированный факт.')">Подробнее</div>
+        <div class="explain-popup" id="explain-budget-shortfall"></div>
+      </div>
+    ` : ''}
+    ${(o.phasesSpentBeforeStart && o.phasesSpentBeforeStart.length) ? `
+      <div class="cab-budget-projection-note" style="background:var(--gold2); border-color:var(--gold3);">
+        <b>Расход внесён раньше начала работ.</b>
+        ${o.phasesSpentBeforeStart.map(p => `${esc(p.phaseName)} — ${fmtNum(p.amount)} BYN (работы по этапу ещё не начаты)`).join('; ')}.
+      </div>
+    ` : ''}
+    ${(o.invoiceHistory && o.invoiceHistory.length) ? (() => {
+      const toPay = o.invoiceHistory.filter(inv => inv.statusCode === 'pending_owner' || inv.statusCode === 'approved_for_payment');
+      const rest = o.invoiceHistory.filter(inv => inv.statusCode !== 'pending_owner' && inv.statusCode !== 'approved_for_payment');
+      const rowHtml = inv => `
+        <div class="budget-expense-row">
+          <div class="budget-expense-top"><span>${esc(inv.supplier)}</span><span class="budget-expense-amount">${fmtNum(inv.amount)} BYN</span></div>
+          <div class="budget-expense-meta">${esc(inv.date)} · ${esc(inv.status)}</div>
+          <div class="budget-expense-docs">
+            <span class="budget-doc-chip budget-doc-view" onclick="openExpenseDocs(0, '${esc(inv.supplier).replace(/'/g,"\\'")}', ${escAttr(JSON.stringify(inv.documentUrl))}, ${escAttr(JSON.stringify(inv.documents))})">Документы</span>
+          </div>
+          ${inv.statusCode === 'pending_owner' ? `
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              <span class="budget-doc-chip" style="background:var(--green2);color:var(--green);" onclick="decideMgrInvoice(${inv.id}, 'approve')">Одобрить</span>
+              <span class="budget-doc-chip" style="background:var(--red2);color:var(--red);" onclick="decideMgrInvoice(${inv.id}, 'reject')">Отклонить</span>
+            </div>
+          ` : ''}
+        </div>`;
+      return `
+        ${toPay.length ? `
+          <div class="cab-fin-chart-title" style="color:var(--orange);">К оплате (${toPay.length})</div>
+          ${toPay.map(rowHtml).join('')}
+        ` : ''}
+        <div class="cab-fin-chart-title">История по счетам поставщикам</div>
+        ${rest.length ? rest.map(rowHtml).join('') : '<div style="font-size:12px;color:var(--t3);padding:8px 0;">Пока пусто</div>'}
+      `;
+    })() : ''}
+    <div class="cab-fin-grid">
+      <div class="cab-fin-card" style="cursor:pointer;" onclick="scrollToBudgetDetail()"><div class="cab-lbl">Бюджет</div><div class="cab-val">${fmtNum(o.financeStart)} BYN</div></div>
+      <div class="cab-fin-card" style="cursor:pointer;" onclick="scrollToBudgetDetail()"><div class="cab-lbl">Потрачено</div><div class="cab-val">${fmtNum(o.financePaid)} BYN</div></div>
+      <div class="cab-fin-card" style="cursor:pointer;" onclick="scrollToBudgetDetail()"><div class="cab-lbl">Остаток</div><div class="cab-val">${fmtNum(o.financeLeft)} BYN</div></div>
+    </div>
+    ${(o.budgetDetail && o.budgetDetail.length) ? `
+      <div class="cab-fin-chart-title" id="budget-detail-anchor">Подробно по этапам</div>
+      ${o.budgetDetail.map((ph, phIdx) => `
+        <div class="budget-phase-block">
+          <div class="budget-phase-head" onclick="toggleBudgetPhase(${phIdx})">
+            <span>${esc(ph.phaseName)}</span>
+            <span class="budget-phase-total">${fmtNum(ph.tasks.reduce((s,t)=>s+t.expenses.reduce((s2,e)=>s2+e.amount,0),0))} BYN</span>
+          </div>
+          <div class="budget-phase-body" id="budget-phase-${phIdx}">
+            ${ph.tasks.map((t, tIdx) => `
+              <div class="budget-task-block">
+                <div class="budget-task-head" onclick="event.stopPropagation(); toggleBudgetTask(${phIdx},${tIdx})">
+                  <span>${esc(t.taskTitle)}</span>
+                  <span class="budget-task-total">${fmtNum(t.expenses.reduce((s,e)=>s+e.amount,0))} BYN</span>
+                </div>
+                <div class="budget-task-body" id="budget-task-${phIdx}-${tIdx}">
+                  ${t.expenses.map(e => `
+                    <div class="budget-expense-row">
+                      <div class="budget-expense-top">
+                        <span>${esc(e.name)}</span>
+                        <span class="budget-expense-amount">${fmtNum(e.amount)} BYN</span>
+                      </div>
+                      <div class="budget-expense-meta">${esc(e.date)}${e.enteredBy ? ' · ' + esc(e.enteredBy) : ''}</div>
+                      <div class="budget-expense-docs">
+                        <span class="budget-doc-chip budget-doc-view" onclick="event.stopPropagation(); openExpenseDocs(${e.id}, '${esc(e.name).replace(/'/g,"\\'")}', ${escAttr(JSON.stringify(e.photoUrl))}, ${escAttr(JSON.stringify(e.documents))})">Документы</span>
+                      </div>
+                      <div class="budget-expense-explain-btn" onclick="event.stopPropagation(); explainWithAi('explain-expense-${e.id}', 'Проанализируй, нормальная ли цена ${e.amount} BYN за «${escJs(e.name)}» в рамках сметы объекта, и если это похоже на перерасход — предположи вероятную честную причину (например, старая смета и рост цен, или проблема на объекте) — явно пометь как предположение ИИ, не факт.')">Узнать подробнее</div>
+                      <div class="explain-popup" id="explain-expense-${e.id}" onclick="event.stopPropagation();"></div>
+                    </div>`).join('')}
+                  ${(t.workerMaterials && t.workerMaterials.length) ? `
+                    <div class="worker-materials-block">
+                      <div class="worker-materials-title">Списано материалов (со слов мастера)</div>
+                      ${t.workerMaterials.map(m => `
+                        <div class="worker-material-row">
+                          <div class="worker-material-top">
+                            <span class="worker-material-name">${esc(m.name)}</span>
+                            <span class="worker-material-qty">${esc(m.quantity)}</span>
+                          </div>
+                          <div class="worker-material-meta">${esc(m.date)}${m.enteredBy ? ' · ' + esc(m.enteredBy) : ''}</div>
+                        </div>`).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>`).join('')}
+    ` : ''}
+    ${(o.budgetUnassigned && o.budgetUnassigned.length) ? `
+      <div class="cab-fin-chart-title">Расходы по этапу без конкретной задачи</div>
+      ${o.budgetUnassigned.map(group => `
+        <div class="budget-phase-block">
+          <div class="budget-phase-head" style="cursor:default;">
+            <span>${esc(group.phaseName)}</span>
+            <span class="budget-phase-total">${fmtNum(group.expenses.reduce((s,e)=>s+e.amount,0))} BYN</span>
+          </div>
+          <div class="budget-phase-body open">
+            ${group.expenses.map(e => `
+              <div class="budget-expense-row">
+                <div class="budget-expense-top"><span>${esc(e.name)}</span><span class="budget-expense-amount">${fmtNum(e.amount)} BYN</span></div>
+                <div class="budget-expense-meta">${esc(e.date)}${e.enteredBy ? ' · ' + esc(e.enteredBy) : ''}</div>
+                <div class="budget-expense-docs">
+                  <span class="budget-doc-chip budget-doc-view" onclick="openExpenseDocs(${e.id}, '${esc(e.name).replace(/'/g,"\\'")}', ${escAttr(JSON.stringify(e.photoUrl))}, ${escAttr(JSON.stringify(e.documents))})">Документы</span>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>`).join('')}
+    ` : ''}
+    ${o.pendingPurchase ? `
+      <div class="cab-purchase-card">
+        <div class="cab-purchase-top">
+          <div class="cab-purchase-name">${esc(o.pendingPurchase.name)}</div>
+          <span class="cab-wait-badge">Ждёт вас</span>
+        </div>
+        <div class="cab-purchase-sub">${esc(o.pendingPurchase.sub)}</div>
+      </div>` : ''}
+    <div class="cab-fin-footnote">Оплата этапа рекомендуется только после проверки бригадиром и технадзором — с фото скрытых работ.</div>
+  `;
+
+  // ── Команда, ИИ-ассистент (плавающая кнопка), Смета ──
+  renderTeamPanel();
+  renderFloatingAiChat();
+  renderSmetaChat();
+}
+
+function cabPhotoColor(i){
+  const colors = ['#F4F0E4','#EFE9D6','#F6EFDC','#F1ECDE'];
+  return colors[i % colors.length];
+}
+
+function approvePurchase(){
+  const o = getCurrentObject();
+  if (!o) return;
+  showToast('Закупка согласована ✓');
+  o.pendingApproval = null;
+  o.pendingPurchase = null;
+  renderCabinet();
+}
+
+function renderObjectPicker(){
+  return CLIENT_OBJECTS.map(o => `
+    <div class="cab-obj-picker-item ${o.id===currentObjId?'sel':''}" onclick="selectObject(${o.id})">
+      <div class="cab-switch-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V9z"/></svg></div>
+      <div><div class="cab-obj-picker-name">${esc(o.name)}</div><div class="cab-obj-picker-sub">${esc(o.address)} · готовность ${o.readiness}%</div></div>
+    </div>`).join('');
+}
+function selectObject(id){
+  currentObjId = id; currentSubtab = 'object';
+  closeModal(); renderCabinet();
+  renderTabbar(); // состав вкладок может измениться под новый объект
+}
+
+/* ── СТАРТ: определяем личность и грузим реальные данные ── */
+(async function initClientData(){
+  const tg = window.Telegram?.WebApp;
+  const initData = tg?.initData || '';
+
+  if (initData) {
+    const result = await loadClientObjects({ initData });
+    if (result.ok) {
+      CLIENT_OBJECTS = result.projects;
+      if (CLIENT_OBJECTS.length) currentObjId = CLIENT_OBJECTS[0].id;
+    } else if (result.status === 'not_found') {
+      showClientGate();
+    } else {
+      showClientError(result.message);
+    }
+  } else {
+    // Мини-приложение открыто не через Telegram — initData отсутствует,
+    // а без него личность подтвердить нельзя в принципе.
+    showClientError('Откройте это приложение через кнопку в Telegram-боте.');
+  }
+
+  renderCabinet();
+  renderTabbar();
+
+  // НОВОЕ: если бот открыл Mini App с конкретным экраном (?screen=cabinet
+  // и т.п.) — переходим туда именно сейчас, после того как данные уже
+  // загружены. Раньше этого кода не было вообще, поэтому ссылка вида
+  // ?screen=cabinet игнорировалась и всегда открывалась "Главная".
+  const requestedScreen = new URLSearchParams(window.location.search).get('screen');
+  if (requestedScreen && document.getElementById('screen-' + requestedScreen)) {
+    goTo(requestedScreen);
+  }
+
+  // НОВОЕ: диплинк из уведомления в Telegram ("Открыть переписку") —
+  // ?openChat=<id сотрудника> сразу открывает окно чата с этим человеком,
+  // не заставляя клиента самому искать нужную карточку.
+  const openChatId = new URLSearchParams(window.location.search).get('openChat');
+  if (openChatId) {
+    const o = getCurrentObject();
+    const member = o && o.team ? o.team.find(m => String(m.userId) === String(openChatId)) : null;
+    if (member) {
+      openTeamMessage(member.userId, member.name);
+    }
+  }
+})();
+</script>
+</body>
+</html>

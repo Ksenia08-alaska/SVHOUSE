@@ -1,0 +1,13 @@
+.env
+venv/
+__pycache__/
+*.pyc
+media/
+staticfiles/
+*.log
+db.sqlite3
+services/core/
+services/api/
+services/backend/
+services/frontend/
+services/parsers/
